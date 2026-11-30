@@ -1,0 +1,49 @@
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime workspace data and generated artifacts
+/data/
+/runtime/
+/workspace/
+/workspaces/
+/artifacts/
+/logs/
+*.log
+*.tmp
+*.temp
+
+# Python environments, caches, and bytecode
+/.venv/
+/venv/
+/backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+/htmlcov/
+
+# Frontend dependencies and build output
+/node_modules/
+/frontend/node_modules/
+/frontend/dist/
+
+# Local databases and database sidecars
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# OS metadata
+.DS_Store
+Thumbs.db
