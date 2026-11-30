@@ -1,0 +1,13 @@
+Microsoft Data Formulator-derived component
+
+Copyright (c) Microsoft Corporation.
+Licensed under the MIT License. See ../LICENSES/data-formulator-MIT.txt.
+
+Adapted component paths:
+04_CURATED_COMPONENTS/frontend/data_formulator/ResizeHandle.tsx
+04_CURATED_COMPONENTS/frontend/data_formulator/ResizeHandle.css
+
+Original source path:
+01_SOURCE_REPOSITORIES/data-formulator-0.7.0/src/components/ResizeHandle.tsx
+
+Adaptation removes the MUI Box/sx dependency and uses native CSS. Pointer cancellation now completes an active drag.

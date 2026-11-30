@@ -1,0 +1,48 @@
+.xadb-resize-handle {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+}
+
+.xadb-resize-handle--horizontal {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  cursor: col-resize;
+}
+
+.xadb-resize-handle--vertical {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  cursor: row-resize;
+}
+
+.xadb-resize-handle::after {
+  position: absolute;
+  background: transparent;
+  content: "";
+  transition: background-color 0.15s;
+}
+
+.xadb-resize-handle--horizontal::after {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.xadb-resize-handle--vertical::after {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+}
+
+.xadb-resize-handle:hover::after,
+.xadb-resize-handle:active::after {
+  background: var(--xadb-resize-handle-accent, currentColor);
+  opacity: 0.5;
+}
+
