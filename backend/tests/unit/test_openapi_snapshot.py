@@ -39,6 +39,9 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         for status_code in ("403", "421", "500"):
             content = operation["responses"][status_code]["content"]
             assert set(content) == {"application/problem+json"}
+            assert content["application/problem+json"]["schema"] == {
+                "$ref": "#/components/schemas/Problem"
+            }
 
 
 def test_export_is_deterministic_and_uses_real_route_schemas(tmp_path: Path) -> None:

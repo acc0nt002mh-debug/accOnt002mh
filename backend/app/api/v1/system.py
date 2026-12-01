@@ -27,7 +27,9 @@ def _problem_responses() -> dict[int | str, dict[str, Any]]:
         status_code: {
             "model": Problem,
             "description": description,
-            "content": {"application/problem+json": {}},
+            "content": {
+                "application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}
+            },
         }
         for status_code, description in definitions.items()
     }
