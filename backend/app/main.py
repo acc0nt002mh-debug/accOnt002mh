@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import ipaddress
+import logging
+import socket
+
+import uvicorn
+from fastapi import FastAPI
+
+from app.api.v1.problem_handlers import register_problem_handlers
+from app.api.v1.router import router as api_v1_router
+from app.config import Settings
+from app.core.logging import configure_logging
+from app.core.security import LocalRequestGuard
+
+
+def create_app(settings: Settings) -> FastAPI:
+    app = FastAPI(
+        title="X-AgenticDB API",
+        version=settings.api_version,
+        docs_url="/docs" if settings.env == "dev" else None,
+        redoc_url="/redoc" if settings.env == "dev" else None,
+        openapi_url="/openapi.json" if settings.env == "dev" else None,
+    )
+    app.state.settings = settings
+    register_problem_handlers(app)
+    app.add_middleware(LocalRequestGuard, settings=settings)
+    app.include_router(api_v1_router, prefix="/api/v1")
+    return app
+
+
+def bind_loopback_socket(settings: Settings) -> socket.socket:
+    address = ipaddress.ip_address(settings.host)
+    if not address.is_loopback:
+        raise ValueError("The backend may bind only to a loopback address.")
+
+    family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
+    server_socket = socket.socket(family, socket.SOCK_STREAM)
+    try:
+        server_socket.bind((settings.host, settings.port))
+        bound_address = server_socket.getsockname()
+        bound_ip = ipaddress.ip_address(bound_address[0])
+        if not bound_ip.is_loopback or bound_address[1] != settings.port:
+            raise RuntimeError("The bound socket failed the loopback and fixed-port self-check.")
+        server_socket.listen(2048)
+        return server_socket
+    except OSError as exc:
+        server_socket.close()
+        raise RuntimeError(
+            f"Could not bind {settings.host}:{settings.port}; the configured port is fixed "
+            "and no fallback port will be selected."
+        ) from exc
+    except Exception:
+        server_socket.close()
+        raise
+
+
+def run_server(settings: Settings | None = None) -> None:
+    active_settings = settings or Settings()
+    configure_logging()
+    server_socket = bind_loopback_socket(active_settings)
+    bound_address = server_socket.getsockname()
+    display_host = f"[{bound_address[0]}]" if ":" in bound_address[0] else bound_address[0]
+    logging.getLogger("xagenticdb").info(
+        "Backend bound to loopback address %s:%s",
+        display_host,
+        bound_address[1],
+    )
+    server = uvicorn.Server(
+        uvicorn.Config(
+            create_app(active_settings),
+            log_config=None,
+            access_log=False,
+        )
+    )
+    try:
+        server.run(sockets=[server_socket])
+    finally:
+        server_socket.close()
+
+
+def main() -> None:
+    try:
+        run_server()
+    except RuntimeError as exc:
+        logging.getLogger("xagenticdb").error("%s", exc)
+        raise SystemExit(1) from None
+
+
+if __name__ == "__main__":
+    main()

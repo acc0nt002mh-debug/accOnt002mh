@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import ipaddress
+import re
+from pathlib import Path
+from typing import Literal, Self
+from urllib.parse import urlsplit
+
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_LOCAL_HOST_AUTHORITIES = frozenset({"localhost", "127.0.0.1", "[::1]"})
+_ROOT_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="XADB_",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    env: Literal["dev", "prod"] = "dev"
+    host: str = "127.0.0.1"
+    port: int = Field(default=8000, ge=1, le=65535)
+    api_version: str = "1.0"
+    max_upload_bytes: int = Field(default=50_000_000, gt=0)
+    max_rows_page: int = Field(default=1000, gt=0)
+    sniff_sample_rows: int = Field(default=20_480, gt=0)
+    workspace_dir: Path = Path("data")
+    allowed_hosts: str | None = None
+    allowed_origins: str | None = None
+    import_roots: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("host")
+    @classmethod
+    def require_loopback_host(cls, value: str) -> str:
+        try:
+            address = ipaddress.ip_address(value)
+        except ValueError as exc:
+            raise ValueError("HOST must be the loopback literal 127.0.0.1 or ::1") from exc
+        if not address.is_loopback or str(address) != value:
+            raise ValueError("HOST must be the loopback literal 127.0.0.1 or ::1")
+        return value
+
+    @field_validator("import_roots")
+    @classmethod
+    def validate_import_root_ids(cls, value: dict[str, str]) -> dict[str, str]:
+        for root_id, path in value.items():
+            if not _ROOT_ID.fullmatch(root_id):
+                raise ValueError("import root IDs must use lowercase letters, digits, '_' or '-'")
+            if not path.strip():
+                raise ValueError("import root paths must not be empty")
+        return value
+
+    @model_validator(mode="after")
+    def validate_local_allowlists(self) -> Self:
+        valid_hosts = {f"{host}:{self.port}" for host in _LOCAL_HOST_AUTHORITIES}
+        if any(host.casefold() not in valid_hosts for host in self.host_allowlist):
+            raise ValueError("ALLOWED_HOSTS may contain only exact loopback authorities on PORT")
+
+        for origin in self.origin_allowlist:
+            parsed = urlsplit(origin)
+            try:
+                origin_port = parsed.port
+            except ValueError as exc:
+                raise ValueError("ALLOWED_ORIGINS contains a malformed port") from exc
+            if (
+                parsed.scheme != "http"
+                or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}
+                or origin_port is None
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError("ALLOWED_ORIGINS may contain only explicit local HTTP origins")
+        return self
+
+    @property
+    def host_allowlist(self) -> tuple[str, ...]:
+        if self.allowed_hosts is None:
+            return tuple(f"{host}:{self.port}" for host in ("localhost", "127.0.0.1", "[::1]"))
+        return tuple(
+            item.strip().casefold() for item in self.allowed_hosts.split(",") if item.strip()
+        )
+
+    @property
+    def origin_allowlist(self) -> tuple[str, ...]:
+        if self.allowed_origins is not None:
+            return tuple(
+                item.strip().casefold() for item in self.allowed_origins.split(",") if item.strip()
+            )
+        if self.env == "dev":
+            return ("http://localhost:5173", "http://127.0.0.1:5173")
+        host = f"[{self.host}]" if ":" in self.host else self.host
+        return (f"http://{host}:{self.port}",)
