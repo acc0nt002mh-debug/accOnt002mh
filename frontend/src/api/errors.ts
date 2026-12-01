@@ -1,21 +1,7 @@
-export interface ProblemFieldError {
-  loc: Array<string | number>;
-  code: string;
-  message: string;
-}
+import type { components } from "./generated/schema";
 
-export interface ProblemDetails {
-  type: string;
-  title: string;
-  status: number;
-  code: string;
-  detail: string;
-  instance: string;
-  request_id: string;
-  retryable: boolean;
-  errors?: ProblemFieldError[];
-  context?: Record<string, string | number | boolean | null>;
-}
+export type ProblemFieldError = components["schemas"]["ProblemFieldError"];
+export type ProblemDetails = components["schemas"]["Problem"];
 
 export class ApiProblemError extends Error {
   readonly name = "ApiProblemError";

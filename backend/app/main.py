@@ -3,6 +3,8 @@ from __future__ import annotations
 import ipaddress
 import logging
 import socket
+from importlib import metadata
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI
@@ -17,7 +19,7 @@ from app.core.security import LocalRequestGuard
 def create_app(settings: Settings) -> FastAPI:
     app = FastAPI(
         title="X-AgenticDB API",
-        version=settings.api_version,
+        version=metadata.version("x-agenticdb-backend"),
         docs_url="/docs" if settings.env == "dev" else None,
         redoc_url="/redoc" if settings.env == "dev" else None,
         openapi_url="/openapi.json" if settings.env == "dev" else None,
@@ -26,6 +28,28 @@ def create_app(settings: Settings) -> FastAPI:
     register_problem_handlers(app)
     app.add_middleware(LocalRequestGuard, settings=settings)
     app.include_router(api_v1_router, prefix="/api/v1")
+
+    original_openapi = app.openapi
+
+    def openapi_with_problem_media_types() -> dict[str, Any]:
+        schema = original_openapi()
+        for path_item in schema.get("paths", {}).values():
+            for operation in path_item.values():
+                if not isinstance(operation, dict):
+                    continue
+                responses = operation.get("responses", {})
+                if not isinstance(responses, dict):
+                    continue
+                for response in responses.values():
+                    if not isinstance(response, dict):
+                        continue
+                    content = response.get("content")
+                    if isinstance(content, dict) and "application/problem+json" in content:
+                        # FastAPI adds a default JSON type too; runtime errors use Problem+JSON.
+                        content.pop("application/json", None)
+        return schema
+
+    app.openapi = openapi_with_problem_media_types  # type: ignore[method-assign]
     return app
 
 

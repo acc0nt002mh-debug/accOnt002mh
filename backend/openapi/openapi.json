@@ -1,0 +1,329 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "X-AgenticDB API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, fetch metadata, or client-header validation failed.",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "421": {
+            "description": "The request host is not allowed.",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "500": {
+            "description": "The backend encountered an internal error.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        },
+        "x-xadb-read-only": true
+      }
+    },
+    "/api/v1/system/info": {
+      "get": {
+        "summary": "System Info",
+        "operationId": "system_info_api_v1_system_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, fetch metadata, or client-header validation failed.",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "421": {
+            "description": "The request host is not allowed.",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "500": {
+            "description": "The backend encountered an internal error.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        },
+        "x-xadb-read-only": true
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "api_version"
+        ],
+        "title": "HealthOut"
+      },
+      "ImportRootOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ImportRootOut"
+      },
+      "LimitsOut": {
+        "properties": {
+          "max_upload_bytes": {
+            "type": "integer",
+            "title": "Max Upload Bytes"
+          },
+          "max_rows_page": {
+            "type": "integer",
+            "title": "Max Rows Page"
+          },
+          "sniff_sample_rows": {
+            "type": "integer",
+            "title": "Sniff Sample Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "max_upload_bytes",
+          "max_rows_page",
+          "sniff_sample_rows"
+        ],
+        "title": "LimitsOut"
+      },
+      "Problem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "instance": {
+            "type": "string",
+            "title": "Instance"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "retryable": {
+            "type": "boolean",
+            "title": "Retryable"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProblemFieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail",
+          "instance",
+          "request_id",
+          "retryable"
+        ],
+        "title": "Problem"
+      },
+      "ProblemFieldError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Loc"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "loc",
+          "code",
+          "message"
+        ],
+        "title": "ProblemFieldError"
+      },
+      "SystemInfoOut": {
+        "properties": {
+          "app_version": {
+            "type": "string",
+            "title": "App Version"
+          },
+          "python": {
+            "type": "string",
+            "title": "Python"
+          },
+          "duckdb": {
+            "type": "string",
+            "title": "Duckdb"
+          },
+          "pyarrow": {
+            "type": "string",
+            "title": "Pyarrow"
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/LimitsOut"
+          },
+          "import_roots": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRootOut"
+            },
+            "type": "array",
+            "title": "Import Roots"
+          },
+          "llm_mode": {
+            "type": "string",
+            "const": "off",
+            "title": "Llm Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "app_version",
+          "python",
+          "duckdb",
+          "pyarrow",
+          "api_version",
+          "limits",
+          "import_roots",
+          "llm_mode"
+        ],
+        "title": "SystemInfoOut"
+      }
+    }
+  }
+}
