@@ -66,6 +66,15 @@ def run_server(settings: Settings | None = None) -> None:
         display_host,
         bound_address[1],
     )
+    if active_settings.env == "dev":
+        open_url = "http://localhost:5173/"
+    else:
+        display_host = (
+            f"[{active_settings.host}]" if ":" in active_settings.host else active_settings.host
+        )
+        open_url = f"http://{display_host}:{active_settings.port}/"
+    logging.getLogger("xagenticdb").info("Open X-AgenticDB at %s", open_url)
+
     server = uvicorn.Server(
         uvicorn.Config(
             create_app(active_settings),

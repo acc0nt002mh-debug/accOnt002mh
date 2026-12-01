@@ -5,6 +5,8 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from app.config import Settings
+
 _PATH_PATTERN = re.compile(r"(?:\b[A-Z]:[\\/]|\\\\|/(?:home|Users|tmp|var|mnt)/)", re.IGNORECASE)
 
 
@@ -65,3 +67,19 @@ def test_system_info_returns_root_labels_without_configured_paths(
         {"id": "research", "label": "Research"},
     ]
     assert not any(_PATH_PATTERN.search(text) for text in _strings(response.json()))
+
+
+def test_system_info_environment_roots_expose_labels_only(
+    monkeypatch: Any,
+    client_factory: Any,
+) -> None:
+    monkeypatch.setenv("XADB_IMPORT_ROOTS", r"private-data=C:\Sensitive\Customer Data")
+    settings = Settings(_env_file=None)
+
+    response = client_factory(settings).get("/api/v1/system/info")
+
+    assert response.status_code == 200
+    assert response.json()["import_roots"] == [
+        {"id": "private-data", "label": "Private Data"},
+    ]
+    assert r"C:\Sensitive\Customer Data" not in response.text

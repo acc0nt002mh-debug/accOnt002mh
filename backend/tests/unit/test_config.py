@@ -47,3 +47,47 @@ def test_invalid_host_and_origin_allowlists_are_rejected() -> None:
         Settings(_env_file=None, allowed_origins="http://evil.example:5173")
     with pytest.raises(ValidationError):
         Settings(_env_file=None, allowed_origins="*")
+
+
+def test_import_roots_environment_parses_multiple_windows_paths(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "XADB_IMPORT_ROOTS",
+        r"research=C:\Data Warehouse\CSV;archive=D:\Parquet\2026",
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert settings.import_roots == {
+        "research": r"C:\Data Warehouse\CSV",
+        "archive": r"D:\Parquet\2026",
+    }
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "research",
+        "research=",
+        r"=C:\Data",
+        r"bad/id=C:\Data",
+        r"research=C:\Data;;archive=D:\Data",
+        r"research=C:\Data;research=D:\Data",
+    ],
+)
+def test_malformed_import_roots_environment_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+    value: str,
+) -> None:
+    monkeypatch.setenv("XADB_IMPORT_ROOTS", value)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+
+
+def test_empty_import_roots_environment_disables_import_by_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("XADB_IMPORT_ROOTS", "")
+    settings = Settings(_env_file=None)
+    assert settings.import_roots == {}

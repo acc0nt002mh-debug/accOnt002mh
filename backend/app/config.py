@@ -3,14 +3,15 @@ from __future__ import annotations
 import ipaddress
 import re
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Any, Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _LOCAL_HOST_AUTHORITIES = frozenset({"localhost", "127.0.0.1", "[::1]"})
 _ROOT_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_IMPORT_ROOT_SEPARATOR = ";"
 
 
 class Settings(BaseSettings):
@@ -30,7 +31,7 @@ class Settings(BaseSettings):
     workspace_dir: Path = Path("data")
     allowed_hosts: str | None = None
     allowed_origins: str | None = None
-    import_roots: dict[str, str] = Field(default_factory=dict)
+    import_roots: Annotated[dict[str, str], NoDecode] = Field(default_factory=dict)
 
     @field_validator("host")
     @classmethod
@@ -42,6 +43,31 @@ class Settings(BaseSettings):
         if not address.is_loopback or str(address) != value:
             raise ValueError("HOST must be the loopback literal 127.0.0.1 or ::1")
         return value
+
+    @field_validator("import_roots", mode="before")
+    @classmethod
+    def parse_import_roots(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            return value
+        if not isinstance(value, str):
+            return value
+        if not value.strip():
+            return {}
+
+        roots: dict[str, str] = {}
+        for raw_pair in value.split(_IMPORT_ROOT_SEPARATOR):
+            pair = raw_pair.strip()
+            if not pair:
+                raise ValueError("IMPORT_ROOTS must contain non-empty id=path pairs")
+            root_id, separator, path = pair.partition("=")
+            root_id = root_id.strip()
+            path = path.strip()
+            if not separator or not root_id or not path:
+                raise ValueError("IMPORT_ROOTS must contain non-empty id=path pairs")
+            if root_id in roots:
+                raise ValueError("IMPORT_ROOTS must not contain duplicate IDs")
+            roots[root_id] = path
+        return roots
 
     @field_validator("import_roots")
     @classmethod

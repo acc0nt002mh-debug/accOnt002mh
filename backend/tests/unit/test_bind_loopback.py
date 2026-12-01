@@ -1,3 +1,4 @@
+import logging
 import os
 import socket
 import subprocess
@@ -6,13 +7,36 @@ from pathlib import Path
 
 import pytest
 
-from app.main import bind_loopback_socket
+from app.main import bind_loopback_socket, run_server
 
 
 def _available_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as reservation:
         reservation.bind(("127.0.0.1", 0))
         return int(reservation.getsockname()[1])
+
+
+@pytest.mark.parametrize(
+    ("env", "expected_url"),
+    [
+        ("dev", "http://localhost:5173/"),
+        ("prod", "http://127.0.0.1:{port}/"),
+    ],
+)
+def test_launcher_logs_environment_url(
+    settings_factory,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    env: str,
+    expected_url: str,
+) -> None:
+    port = _available_port()
+    expected_url = expected_url.format(port=port)
+    monkeypatch.setattr("app.main.uvicorn.Server.run", lambda _self, sockets: None)
+    with caplog.at_level(logging.INFO, logger="xagenticdb"):
+        run_server(settings_factory(env=env, port=port))
+
+    assert f"Open X-AgenticDB at {expected_url}" in caplog.text
 
 
 def test_startup_socket_binds_only_to_loopback_and_fixed_port(settings_factory) -> None:
