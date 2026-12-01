@@ -1,0 +1,74 @@
+import type { HealthResponse, SystemInfoResponse } from "./contracts";
+import {
+  ApiHttpError,
+  ApiNetworkError,
+  ApiProblemError,
+  ApiResponseError,
+  isProblemDetails,
+} from "./errors";
+
+const API_PREFIX = "/api/v1";
+
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!path.startsWith("/") || path.startsWith("//")) {
+    throw new TypeError("API paths must be relative to the versioned API root.");
+  }
+
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json, application/problem+json");
+
+  if (method === "GET") {
+    headers.delete("X-XADB-Client");
+  } else {
+    headers.set("X-XADB-Client", "web");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(API_PREFIX + path, {
+      ...init,
+      method,
+      headers,
+      credentials: "omit",
+    });
+  } catch (error) {
+    throw new ApiNetworkError(error);
+  }
+
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+    if (contentType.includes("application/problem+json")) {
+      try {
+        const problem: unknown = await response.json();
+        if (isProblemDetails(problem)) {
+          throw new ApiProblemError(problem);
+        }
+      } catch (error) {
+        if (error instanceof ApiProblemError) {
+          throw error;
+        }
+      }
+    }
+
+    throw new ApiHttpError(response.status, response.statusText);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  try {
+    return (await response.json()) as T;
+  } catch (error) {
+    throw new ApiResponseError("The backend returned an invalid JSON response.", error);
+  }
+}
+
+export function getHealth(): Promise<HealthResponse> {
+  return apiRequest<HealthResponse>("/health");
+}
+
+export function getSystemInfo(): Promise<SystemInfoResponse> {
+  return apiRequest<SystemInfoResponse>("/system/info");
+}

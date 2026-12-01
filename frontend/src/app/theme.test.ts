@@ -1,0 +1,19 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const html = readFileSync("index.html", "utf8");
+const css = readFileSync("src/index.css", "utf8");
+
+describe("global UI baseline", () => {
+  it("sets English LTR and a light-only color scheme", () => {
+    expect(html).toContain('<html lang="en" dir="ltr">');
+    expect(html).toContain('<meta name="color-scheme" content="light" />');
+    expect(css).toContain("color-scheme: light;");
+    expect(css).not.toMatch(/prefers-color-scheme|color-scheme:\s*light\s+dark|dark|rtl/i);
+  });
+
+  it("uses one CSS-variable token set", () => {
+    expect(css.match(/:root\s*\{/g)).toHaveLength(1);
+    expect((css.match(/--[a-z][a-z0-9-]*\s*:/g) ?? []).length).toBeGreaterThan(5);
+  });
+});
