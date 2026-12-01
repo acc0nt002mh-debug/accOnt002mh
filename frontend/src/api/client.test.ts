@@ -56,6 +56,22 @@ describe("apiRequest", () => {
     expect(new Headers(options[2]?.headers).get("X-XADB-Client")).toBe("web");
   });
 
+  it("omits caller-supplied ambient credentials on state-changing requests", async () => {
+    const fetchMock = createMockFetch({
+      "POST /api/v1/projects": { body: { id: "project" } },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiRequest("/projects", {
+      method: "POST",
+      credentials: "include",
+      body: JSON.stringify({ name: "Example" }),
+    });
+
+    const fetchOptions = fetchMock.mock.calls[0]?.[1];
+    expect(fetchOptions?.credentials).toBe("omit");
+  });
+
   it("classifies a rejected fetch as a network failure", async () => {
     const fetchMock = createMockFetch({
       "GET /api/v1/health": new TypeError("Failed to fetch"),
