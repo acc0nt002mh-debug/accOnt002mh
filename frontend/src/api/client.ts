@@ -30,6 +30,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       ...init,
       method,
       headers,
+      // v0.3.1 removes session cookies and ambient credentials.
       credentials: "omit",
     });
   } catch (error) {

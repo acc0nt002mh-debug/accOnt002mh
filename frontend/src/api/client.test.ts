@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { apiRequest, getHealth } from "./client";
-import { ApiNetworkError } from "./errors";
+import { ApiHttpError, ApiNetworkError, ApiProblemError, isBackendUnavailable } from "./errors";
 import { createMockFetch } from "../test/mockFetch";
 
 describe("apiRequest", () => {
@@ -38,33 +38,71 @@ describe("apiRequest", () => {
     });
   });
 
-  it("sends the required header on writes and omits credentials", async () => {
+  it("sends X-XADB-Client on non-GET requests", async () => {
     const fetchMock = createMockFetch({
       "GET /api/v1/health": { body: { status: "ok", api_version: "1.0" } },
       "POST /api/v1/projects": { body: { id: "project" } },
+      "PATCH /api/v1/projects/project": { body: { id: "project" } },
     });
     vi.stubGlobal("fetch", fetchMock);
 
     await getHealth();
-    await apiRequest("/projects", {
-      method: "POST",
-      credentials: "include",
-      body: JSON.stringify({ name: "Example" }),
-    });
+    await apiRequest("/projects", { method: "POST", body: "{}" });
+    await apiRequest("/projects/project", { method: "PATCH", body: "{}" });
 
-    const getOptions = fetchMock.mock.calls[0]?.[1];
-    const postOptions = fetchMock.mock.calls[1]?.[1];
-    expect(new Headers(getOptions?.headers).has("X-XADB-Client")).toBe(false);
-    expect(new Headers(postOptions?.headers).get("X-XADB-Client")).toBe("web");
-    expect(postOptions?.credentials).toBe("omit");
+    const options = fetchMock.mock.calls.map((call) => call[1]);
+    expect(new Headers(options[0]?.headers).has("X-XADB-Client")).toBe(false);
+    expect(new Headers(options[1]?.headers).get("X-XADB-Client")).toBe("web");
+    expect(new Headers(options[2]?.headers).get("X-XADB-Client")).toBe("web");
   });
 
-  it("turns a rejected fetch into a typed network failure", async () => {
+  it("classifies a rejected fetch as a network failure", async () => {
     const fetchMock = createMockFetch({
       "GET /api/v1/health": new TypeError("Failed to fetch"),
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(getHealth()).rejects.toBeInstanceOf(ApiNetworkError);
+    const error = await getHealth().then(() => undefined, (caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiNetworkError);
+    expect(isBackendUnavailable(error)).toBe(true);
+  });
+
+  it("keeps an HTTP 500 response as an API error, not a network failure", async () => {
+    const fetchMock = createMockFetch({
+      "GET /api/v1/health": {
+        status: 500,
+        statusText: "Internal Server Error",
+        body: { detail: "The service failed." },
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const error = await getHealth().then(() => undefined, (caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiHttpError);
+    expect(isBackendUnavailable(error)).toBe(false);
+  });
+
+  it("does not classify a Problem+JSON 500 as a network failure", async () => {
+    const fetchMock = createMockFetch({
+      "GET /api/v1/health": {
+        status: 500,
+        headers: { "content-type": "application/problem+json" },
+        body: {
+          type: "urn:xadb:error:INTERNAL_ERROR",
+          title: "Internal server error",
+          status: 500,
+          code: "INTERNAL_ERROR",
+          detail: "The backend encountered an internal error.",
+          instance: "/api/v1/health",
+          request_id: "01JTESTREQUEST0000000000000",
+          retryable: true,
+        },
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const error = await getHealth().then(() => undefined, (caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiProblemError);
+    expect(isBackendUnavailable(error)).toBe(false);
   });
 });

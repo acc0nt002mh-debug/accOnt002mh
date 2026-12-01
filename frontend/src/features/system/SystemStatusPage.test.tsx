@@ -44,6 +44,40 @@ describe("SystemStatusPage", () => {
     ]);
   });
 
+  it("shows a health HTTP 500 as an API error instead of offline state", async () => {
+    const fetchMock = createMockFetch({
+      "GET /api/v1/health": {
+        status: 500,
+        statusText: "Internal Server Error",
+        body: { detail: "The service failed." },
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderSystemPage();
+
+    expect(await screen.findByRole("heading", { name: "Health check failed" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("backend returned HTTP 500");
+    expect(screen.queryByRole("heading", { name: "Backend unavailable" })).not.toBeInTheDocument();
+  });
+
+  it("keeps health visible when system info returns HTTP 500", async () => {
+    const fetchMock = createMockFetch({
+      "GET /api/v1/health": { body: makeHealthResponse({ api_version: "1.2.3" }) },
+      "GET /api/v1/system/info": {
+        status: 500,
+        statusText: "Internal Server Error",
+        body: { detail: "The service failed." },
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderSystemPage();
+
+    expect(await screen.findByText("1.2.3")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "System information unavailable" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("backend returned HTTP 500");
+    expect(screen.queryByRole("heading", { name: "Backend unavailable" })).not.toBeInTheDocument();
+  });
+
   it("shows offline state without inventing system information", async () => {
     const fetchMock = createMockFetch({
       "GET /api/v1/health": new TypeError("Backend is not running"),

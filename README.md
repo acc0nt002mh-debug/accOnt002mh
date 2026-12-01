@@ -6,7 +6,7 @@ X-AgenticDB is intended to provide a local-first workspace for data engineering 
 
 The repository follows Architecture V2 and the approved v0.3.1 implementation baseline, subject to Architecture V2 decisions and documented fallbacks. Phase 0 is establishing the frontend shell, diagnostics, local API security, and the OpenAPI contract pipeline.
 
-P0-1 validated the original Vite, React, and TypeScript starter with Node.js 24.21.0 and npm 11.19.0. P0-3 adds the minimal application shell and system diagnostics. No backend or application API has been created yet, so the diagnostics page will show an offline state until SYS-1 and SYS-2 are provided by the backend.
+P0-1 validated the original Vite, React, and TypeScript starter with Node.js 24.21.0 and npm 11.19.0. P0-3 adds the minimal application shell and system diagnostics. No backend or application API has been created yet, so the health check currently shows the backend-unavailable notice when `GET /health` cannot be reached. Once health responds, `GET /system/info` is fetched separately; if that endpoint is missing or fails, health remains visible and the page shows a system-information API error.
 
 The dependency set uses TypeScript 5.9.x because openapi-typescript 7.13.0 declares a TypeScript 5 peer dependency; npm 11 rejected the original TypeScript 7.0.2 combination.
 

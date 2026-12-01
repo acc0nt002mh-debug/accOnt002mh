@@ -107,9 +107,5 @@ export function getApiErrorMessage(error: unknown): string {
 }
 
 export function isBackendUnavailable(error: unknown): boolean {
-  return (
-    error instanceof ApiNetworkError ||
-    (error instanceof ApiProblemError && error.status >= 500) ||
-    (error instanceof ApiHttpError && error.status >= 500)
-  );
+  return error instanceof ApiNetworkError;
 }
