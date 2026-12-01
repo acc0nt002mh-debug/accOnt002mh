@@ -1,42 +1,34 @@
 # X-AgenticDB
 
-X-AgenticDB is intended to provide a local-first workspace for data engineering and predictive modeling, with auditable, approval-gated workflows.
+X-AgenticDB is a local-first workspace for data engineering and predictive modeling, designed around auditable, approval-gated workflows.
 
-## Development baseline
+## Current application status
 
-The repository follows Architecture V2 and the approved v0.3.1 implementation baseline, subject to Architecture V2 decisions and documented fallbacks. Phase 0 is establishing the frontend shell, diagnostics, local API security, and the OpenAPI contract pipeline.
+This repository is an early application foundation, not a completed product. The completed Phase 0 foundation includes a React/Vite frontend shell with system diagnostics, a FastAPI backend with health and system-information endpoints, a loopback local-request guard, and an OpenAPI-to-TypeScript contract pipeline.
 
-P0-1 validated the original Vite, React, and TypeScript starter with Node.js 24.21.0 and npm 11.19.0. P0-3 adds the minimal application shell and system diagnostics. No backend or application API has been created yet, so the health check currently shows the backend-unavailable notice when `GET /health` cannot be reached. Once health responds, `GET /system/info` is fetched separately; if that endpoint is missing or fails, health remains visible and the page shows a system-information API error.
+Project/session management, data import and processing, SQLite metadata persistence, background jobs, agent workflows, and predictive-model features are not implemented yet. DuckDB and PyArrow are declared backend dependencies, but the current application does not yet provide data-processing workflows. SQLite/WAL metadata storage and Parquet artifacts remain architectural plans.
 
-The dependency set uses TypeScript 5.9.x because openapi-typescript 7.13.0 declares a TypeScript 5 peer dependency; npm 11 rejected the original TypeScript 7.0.2 combination.
+The implementation follows the v0.3.1 specification subject to explicit Architecture V2 amendments, fallbacks, and decision-status labels. The Architecture V2 baseline remains the authority; it is maintained separately and is not copied into this repository.
 
-## Frontend development
+## Development
 
-Requirements: Node.js and npm.
+See [docs/dev-setup.md](docs/dev-setup.md) for the Windows-first setup, local URLs, validation commands, and OpenAPI generation/drift checks.
 
-From the repository root:
+## Decision records and provenance
 
-- Install frontend packages: npm --prefix frontend ci
-- Start the frontend-only development server: npm --prefix frontend run dev
+- [ADR-0001 — Stack and repository layout](docs/decisions/ADR-0001-stack-and-layout.md)
+- [ADR-0002 — Local API security](docs/decisions/ADR-0002-local-api-security.md)
+- [Research provenance](docs/provenance.md)
 
-Available validation commands:
+## Architecture authority
 
-- npm --prefix frontend run lint
-- npm --prefix frontend run typecheck
-- npm --prefix frontend test
-- npm --prefix frontend run build
+Use the separately maintained X-AgenticDB Architecture Package V2 and its v0.3.1 companion documents as the design authority:
 
-The API generation script is configured as npm --prefix frontend run gen:api, but it depends on backend/openapi/openapi.json. Do not run it until P0-4 creates the backend and P0-5 exports the backend's actual OpenAPI document. P0-3 does not create or fabricate generated API schemas.
+- `02_ARCHITECTURE_BLUEPRINT.md`
+- `08_TECHNICAL_DECISION_REGISTER.md`
+- `09_IMPLEMENTATION_ROADMAP.md`
+- `REFERENCE_MATERIALS/v0.3.1/implementation_v0.3.1.md`
+- `REFERENCE_MATERIALS/v0.3.1/phase_0_to_6_implementation_spec_v0.3.1.md`
+- `REFERENCE_MATERIALS/v0.3.1/frontend_backend_contract_matrix_v0.3.1.md`
 
-## Architecture references
-
-The authoritative design is the X-AgenticDB-Architecture-Package-Final-v2 baseline. Key documents are:
-
-- 02_ARCHITECTURE_BLUEPRINT.md
-- 08_TECHNICAL_DECISION_REGISTER.md
-- 09_IMPLEMENTATION_ROADMAP.md
-- REFERENCE_MATERIALS/v0.3.1/implementation_v0.3.1.md
-- REFERENCE_MATERIALS/v0.3.1/phase_0_to_6_implementation_spec_v0.3.1.md
-- REFERENCE_MATERIALS/v0.3.1/frontend_backend_contract_matrix_v0.3.1.md
-
-These documents remain in the Architecture V2 baseline and are not duplicated in this application repository.
+The Architecture V2 files are intentionally not duplicated or modified here.
