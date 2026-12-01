@@ -34,7 +34,13 @@ Implementation links: [LocalRequestGuard](../../backend/app/core/security.py), [
 | Accidental network exposure | Non-loopback bind is rejected and checked after bind | User-created tunnels, port forwarding, reverse proxies, or host compromise are outside the application's control |
 | Another local process or OS user calls the API | Workspace files rely on OS permissions; request guard rejects ordinary hostile browser requests | The API itself is open to any local process. Non-browser clients can forge headers; multi-user-machine isolation is not provided |
 | Compromised workstation or user account | No application-level mitigation is claimed | An attacker controlling the OS, account, browser profile, or local process can access local data and invoke the API |
-| Sensitive data leaks in errors or caches | Problem+JSON avoids stack traces/absolute paths; `Cache-Control: no-store`; hardening headers | Application bugs or future endpoints still require their own data-flow review |
+| Sensitive data leaks in errors or caches | Generic unhandled-exception details; sanitized validation messages; `Cache-Control: no-store`; hardening headers | `DomainError.detail` is caller-supplied and passed through without automatic redaction; future routes must keep secrets, raw values, and absolute local paths out of those details |
+
+### Problem response detail boundaries
+
+- **Unhandled exceptions:** the generic exception handler returns a safe generic detail rather than the exception text or stack trace.
+- **Request validation:** the overall detail and per-field messages are generic; error codes are normalized, and locations are limited to string/integer path tokens. Rejected input values are not echoed in field messages.
+- **Domain errors:** `DomainError.detail` is passed into the Problem+JSON response unchanged. There is no automatic redaction. Future service and route implementations must not place secrets, raw values, or absolute local paths in a `DomainError.detail`.
 
 The trusted environment is one user's local Windows workstation. Loopback binding limits network reachability but does not eliminate local-machine threats. This design is not suitable as a remotely accessible or multi-user service without a separately reviewed security architecture.
 
