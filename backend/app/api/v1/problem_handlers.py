@@ -50,6 +50,7 @@ def register_problem_handlers(app: FastAPI) -> None:
             detail=exc.detail,
             retryable=exc.retryable,
             errors=exc.errors,
+            context=exc.context,
         )
 
     @app.exception_handler(RequestValidationError)

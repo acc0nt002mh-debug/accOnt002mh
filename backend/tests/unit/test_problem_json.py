@@ -94,6 +94,40 @@ def test_domain_errors_use_problem_json(settings_factory: Any) -> None:
     assert body["detail"] == "The requested operation conflicts with current state."
 
 
+def test_domain_error_context_contains_only_safe_ids_and_counts(
+    settings_factory: Any,
+) -> None:
+    app = create_app(settings_factory())
+
+    def raise_domain_error() -> None:
+        raise DomainError(
+            "BUSY_EXAMPLE",
+            "The requested operation cannot proceed.",
+            status_code=409,
+            context={"existing_job_id": "00000000000000000000000001", "active_count": 2},
+        )
+
+    app.add_api_route("/api/v1/test-domain-context", raise_domain_error, methods=["GET"])
+    response = _client_for(app).get("/api/v1/test-domain-context")
+
+    assert response.status_code == 409
+    assert response.json()["context"] == {
+        "existing_job_id": "00000000000000000000000001",
+        "active_count": 2,
+    }
+
+
+def test_domain_error_rejects_paths_in_public_context() -> None:
+    import pytest
+
+    with pytest.raises(ValueError, match="IDs"):
+        DomainError(
+            "UNSAFE_CONTEXT",
+            "Safe detail.",
+            context={"file_id": r"C:\private\secret.csv"},
+        )
+
+
 def test_unhandled_errors_are_safe_and_logged_with_request_id(
     settings_factory: Any,
     caplog: Any,

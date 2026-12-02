@@ -3,6 +3,8 @@ from __future__ import annotations
 import ipaddress
 import logging
 import socket
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from importlib import metadata
 from typing import Any
 
@@ -11,18 +13,47 @@ from fastapi import FastAPI
 
 from app.api.v1.problem_handlers import register_problem_handlers
 from app.api.v1.router import router as api_v1_router
+from app.audit.service import AuditService
 from app.config import Settings
+from app.core.clock import SystemClock
 from app.core.logging import configure_logging
 from app.core.security import LocalRequestGuard
+from app.idempotency.store import IdempotencyStore
+from app.projects.service import ProjectService
+from app.storage.migrate import Migrator
+from app.storage.sqlite import Database
+from app.storage.workspace import Workspace
 
 
 def create_app(settings: Settings) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        workspace = Workspace(settings.workspace_dir)
+        workspace.ensure_layout()
+        database = Database(workspace.database_path)
+        migrator = Migrator(database)
+        migrator.apply_all()
+        clock = SystemClock()
+        audit_service = AuditService(clock=clock)
+        app.state.workspace = workspace
+        app.state.database = database
+        app.state.migrator = migrator
+        app.state.audit_service = audit_service
+        app.state.project_service = ProjectService(
+            database,
+            audit_service,
+            clock=clock,
+        )
+        app.state.idempotency_store = IdempotencyStore(clock=clock)
+        yield
+
     app = FastAPI(
         title="X-AgenticDB API",
         version=metadata.version("x-agenticdb-backend"),
         docs_url="/docs" if settings.env == "dev" else None,
         redoc_url="/redoc" if settings.env == "dev" else None,
         openapi_url="/openapi.json" if settings.env == "dev" else None,
+        lifespan=lifespan,
     )
     app.state.settings = settings
     register_problem_handlers(app)

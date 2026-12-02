@@ -52,10 +52,28 @@ warn_unused_configs = true
 
 [tool.importlinter]
 root_packages = ["app"]
-include_external_packages = false
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Core does not depend on API or application entry point"
 type = "forbidden"
 source_modules = ["app.core"]
 forbidden_modules = ["app.api", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Projects do not depend on sibling service packages"
+type = "forbidden"
+source_modules = ["app.projects"]
+forbidden_modules = ["app.audit", "app.idempotency", "app.storage", "app.api", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Persistence services do not depend on project domains"
+type = "forbidden"
+source_modules = ["app.audit", "app.idempotency", "app.storage"]
+forbidden_modules = ["app.projects", "app.api", "app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Application code does not depend on pandas"
+type = "forbidden"
+source_modules = ["app"]
+forbidden_modules = ["pandas"]

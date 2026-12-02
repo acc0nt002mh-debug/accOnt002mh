@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+import re
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -13,6 +14,33 @@ HARDENING_HEADERS = {
     "Cache-Control": "no-store",
     "X-Frame-Options": "DENY",
 }
+_CONTEXT_KEY = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+_SAFE_CONTEXT_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+
+
+def _safe_context(
+    context: Mapping[str, str | int | None] | None,
+) -> dict[str, str | int | None] | None:
+    if context is None:
+        return None
+    safe: dict[str, str | int | None] = {}
+    for key, value in context.items():
+        if not _CONTEXT_KEY.fullmatch(key):
+            raise ValueError("Problem context keys must be safe identifiers.")
+        if key.endswith("_id"):
+            if value is not None and (
+                not isinstance(value, str) or not _SAFE_CONTEXT_ID.fullmatch(value)
+            ):
+                raise ValueError("Problem context IDs must not contain paths or sensitive text.")
+        elif key.endswith("_count"):
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, int) or value < 0
+            ):
+                raise ValueError("Problem context counts must be non-negative integers.")
+        else:
+            raise ValueError("Problem context may contain only IDs and counts.")
+        safe[key] = value
+    return safe
 
 
 class ProblemFieldError(BaseModel):
@@ -47,6 +75,7 @@ class DomainError(Exception):
         status_code: int = 400,
         retryable: bool = False,
         errors: Sequence[dict[str, Any]] | None = None,
+        context: Mapping[str, str | int | None] | None = None,
     ) -> None:
         super().__init__(detail)
         self.code = code
@@ -54,6 +83,7 @@ class DomainError(Exception):
         self.status_code = status_code
         self.retryable = retryable
         self.errors = errors
+        self.context = _safe_context(context)
 
 
 def problem_response(
@@ -66,6 +96,7 @@ def problem_response(
     detail: str,
     retryable: bool = False,
     errors: Sequence[dict[str, Any]] | None = None,
+    context: Mapping[str, str | int | None] | None = None,
 ) -> JSONResponse:
     problem_errors = (
         [ProblemFieldError.model_validate(error) for error in errors]
@@ -82,6 +113,7 @@ def problem_response(
         request_id=request_id,
         retryable=retryable,
         errors=problem_errors,
+        context=dict(context) if context is not None else None,
     ).model_dump(mode="json", exclude_none=True)
 
     headers = {**HARDENING_HEADERS, "X-Request-ID": request_id}
