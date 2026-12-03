@@ -1,4 +1,66 @@
-import type { HealthResponse, SystemInfoResponse } from "../api/contracts";
+import type {
+  HealthResponse,
+  ProjectOut,
+  ProjectPage,
+  SystemInfoResponse,
+  WorkflowOut,
+} from "../api/contracts";
+
+export const PROJECT_ALPHA_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
+export const PROJECT_BETA_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
+
+export function makeProjectResponse(
+  overrides: Partial<ProjectOut> = {},
+): ProjectOut {
+  return {
+    id: PROJECT_ALPHA_ID,
+    name: "Alpha",
+    description: null,
+    status: "active",
+    created_at: "2026-12-03T00:00:00Z",
+    updated_at: "2026-12-03T00:00:00Z",
+    counts: { sources: 0, datasets: 0, valid_versions: 0 },
+    ...overrides,
+  };
+}
+
+export function makeProjectPage(items: ProjectOut[] = []): ProjectPage {
+  return { items, next_cursor: null, limit: 50 };
+}
+
+export function makeWorkflowResponse(overrides: Partial<WorkflowOut> = {}): WorkflowOut {
+  const stages = [
+    "intake",
+    "canonical",
+    "explore",
+    "profile",
+    "quality",
+    "cleaning_proposal",
+  ] as const;
+  return {
+    stages: stages.map((stage) => ({
+      stage,
+      status: "not_started" as const,
+      detail_counts: {},
+      next_action: null,
+    })),
+    next_stage: "intake",
+    ...overrides,
+  };
+}
+
+export function makeProjectNotFoundProblem(pid: string) {
+  return {
+    type: "urn:xadb:error:PROJECT_NOT_FOUND",
+    title: "Project not found",
+    status: 404,
+    code: "PROJECT_NOT_FOUND",
+    detail: "The requested project was not found.",
+    instance: `/api/v1/projects/${pid}`,
+    request_id: "01JTESTREQUEST0000000000000",
+    retryable: false,
+  };
+}
 
 export function makeHealthResponse(
   overrides: Partial<HealthResponse> = {},

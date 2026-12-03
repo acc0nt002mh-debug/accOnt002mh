@@ -1,45 +1,177 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { makeHealthResponse, makeProjectNotFoundProblem, makeProjectPage, makeProjectResponse, makeSystemInfoResponse, makeWorkflowResponse, PROJECT_ALPHA_ID, PROJECT_BETA_ID } from "../test/factories";
+import { createMockFetch } from "../test/mockFetch";
 import { AppProviders } from "./providers";
 import { createAppQueryClient } from "./queryClient";
 import { appRoutes } from "./router";
-import { createMockFetch } from "../test/mockFetch";
-import { makeHealthResponse, makeSystemInfoResponse } from "../test/factories";
 
-function renderRoute(path: string) {
+function renderRoute(path: string, routes: Parameters<typeof createMockFetch>[0]) {
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
-  return render(
+  const fetchMock = createMockFetch(routes);
+  vi.stubGlobal("fetch", fetchMock);
+  render(
     <AppProviders client={createAppQueryClient()}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
+  return { router, fetchMock };
+}
+
+function projectRoutes(projects = [makeProjectResponse()]) {
+  return {
+    "GET /api/v1/projects?status=active&limit=50": { body: makeProjectPage(projects) },
+    "GET /api/v1/projects?status=archived&limit=50": { body: makeProjectPage() },
+    [`GET /api/v1/projects/${PROJECT_ALPHA_ID}`]: { body: makeProjectResponse() },
+    [`GET /api/v1/projects/${PROJECT_ALPHA_ID}/workflow`]: { body: makeWorkflowResponse() },
+  };
 }
 
 describe("application routes", () => {
-  it("redirects / to /system and renders mocked diagnostics", async () => {
-    const fetchMock = createMockFetch({
+  it("opens Home at / and shows the first-run state", async () => {
+    renderRoute("/", {
+      "GET /api/v1/projects?status=active&limit=50": { body: makeProjectPage() },
+      "GET /api/v1/projects?status=archived&limit=50": { body: makeProjectPage() },
+    });
+
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Start your first session" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Session name" })).toBeInTheDocument();
+  });
+
+  it("keeps archived-session pagination in the URL and requests the cursor page", async () => {
+    const cursor = "next-page-token";
+    const { router, fetchMock } = renderRoute("/?tab=home", {
+      "GET /api/v1/projects?status=active&limit=50": { body: makeProjectPage() },
+      "GET /api/v1/projects?status=archived&limit=50": {
+        body: {
+          ...makeProjectPage([makeProjectResponse({ status: "archived" })]),
+          next_cursor: cursor,
+        },
+      },
+      [`GET /api/v1/projects?status=archived&limit=50&cursor=${encodeURIComponent(cursor)}`]: {
+        body: makeProjectPage([makeProjectResponse({ id: PROJECT_BETA_ID, name: "Beta", status: "archived" })]),
+      },
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Load more archived sessions" }));
+    expect(router.state.location.search).toContain(`archived_cursor=${encodeURIComponent(cursor)}`);
+    expect(await screen.findByRole("link", { name: "Beta" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("cursor=next-page-token"))).toBe(true);
+  });
+
+  it("does not show the first-run state for an empty archived cursor page", async () => {
+    renderRoute("/?archived_cursor=cursor-token", {
+      "GET /api/v1/projects?status=active&limit=50": { body: makeProjectPage() },
+      "GET /api/v1/projects?status=archived&limit=50&cursor=cursor-token": {
+        body: makeProjectPage(),
+      },
+    });
+
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No archived sessions on this page" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Start your first session" })).not.toBeInTheDocument();
+  });
+
+  it("keeps /system directly reachable with system diagnostics", async () => {
+    renderRoute("/system", {
+      ...projectRoutes([]),
       "GET /api/v1/health": { body: makeHealthResponse() },
       "GET /api/v1/system/info": {
         body: makeSystemInfoResponse({ app_version: "mocked-backend-version" }),
       },
     });
-    vi.stubGlobal("fetch", fetchMock);
-    renderRoute("/");
 
     expect(await screen.findByRole("heading", { name: "System status" })).toBeInTheDocument();
     expect(await screen.findByText("mocked-backend-version")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("opens /system directly", async () => {
-    const fetchMock = createMockFetch({
-      "GET /api/v1/health": { body: makeHealthResponse() },
-      "GET /api/v1/system/info": { body: makeSystemInfoResponse() },
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    renderRoute("/system");
+  it("loads a Project directly from its URL and derives the active session from pid", async () => {
+    renderRoute(`/p/${PROJECT_ALPHA_ID}`, projectRoutes());
 
-    expect(await screen.findByRole("heading", { name: "System status" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Alpha/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Alpha" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("heading", { name: "Next step" })).toBeInTheDocument();
+    expect(await screen.findByText("Intake")).toBeInTheDocument();
+  });
+
+  it("renders a missing Project at the requested URL without redirecting to Home", async () => {
+    const pid = PROJECT_ALPHA_ID;
+    const { router } = renderRoute(`/p/${pid}`, {
+      ...projectRoutes([]),
+      [`GET /api/v1/projects/${pid}`]: {
+        status: 404,
+        headers: { "content-type": "application/problem+json" },
+        body: makeProjectNotFoundProblem(pid),
+      },
+    });
+
+    expect(await screen.findByRole("heading", { name: "Project not found" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/p/${pid}`);
+    expect(screen.queryByRole("heading", { name: "Home" })).not.toBeInTheDocument();
+  });
+
+  it("shows archived Projects as read-only and reports a restore name conflict", async () => {
+    const pid = PROJECT_ALPHA_ID;
+    const archived = makeProjectResponse({ id: pid, name: "Archived Alpha", status: "archived" });
+    const { fetchMock, router } = renderRoute(`/p/${pid}`, {
+      ...projectRoutes([]),
+      [`GET /api/v1/projects/${pid}`]: { body: archived },
+      [`GET /api/v1/projects/${pid}/workflow`]: { body: makeWorkflowResponse() },
+      [`PATCH /api/v1/projects/${pid}`]: {
+        status: 409,
+        headers: { "content-type": "application/problem+json" },
+        body: {
+          type: "urn:xadb:error:PROJECT_NAME_TAKEN",
+          title: "Project name is taken",
+          status: 409,
+          code: "PROJECT_NAME_TAKEN",
+          detail: "An active Project already uses this name.",
+          instance: `/api/v1/projects/${pid}`,
+          request_id: "01JTESTREQUEST0000000000000",
+          retryable: false,
+        },
+      },
+    });
+
+    expect(await screen.findByRole("heading", { name: "This session is archived and read-only" })).toBeInTheDocument();
+    expect(screen.getByText("Archived")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("An active Project already uses this name.");
+    expect(router.state.location.pathname).toBe(`/p/${pid}`);
+    const restoreRequest = fetchMock.mock.calls.find((call) => call[1]?.method === "PATCH");
+    expect(JSON.parse(restoreRequest?.[1]?.body?.toString() ?? "{}")).toEqual({ status: "active" });
+    expect(new Headers(restoreRequest?.[1]?.headers).get("X-XADB-Client")).toBe("web");
+  });
+
+  it("switches Projects through URLs and supports browser Back and Forward", async () => {
+    const alpha = makeProjectResponse({ id: PROJECT_ALPHA_ID, name: "Alpha" });
+    const beta = makeProjectResponse({ id: PROJECT_BETA_ID, name: "Beta" });
+    const { router } = renderRoute(`/p/${PROJECT_ALPHA_ID}`, {
+      "GET /api/v1/projects?status=active&limit=50": { body: makeProjectPage([alpha, beta]) },
+      "GET /api/v1/projects?status=archived&limit=50": { body: makeProjectPage() },
+      [`GET /api/v1/projects/${PROJECT_ALPHA_ID}`]: { body: alpha },
+      [`GET /api/v1/projects/${PROJECT_ALPHA_ID}/workflow`]: { body: makeWorkflowResponse() },
+      [`GET /api/v1/projects/${PROJECT_BETA_ID}`]: { body: beta },
+      [`GET /api/v1/projects/${PROJECT_BETA_ID}/workflow`]: { body: makeWorkflowResponse() },
+    });
+
+    expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("link", { name: "Beta" }));
+    expect(await screen.findByRole("heading", { name: "Beta" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/p/${PROJECT_BETA_ID}`);
+
+    await router.navigate(-1);
+    expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
+    await router.navigate(1);
+    expect(await screen.findByRole("heading", { name: "Beta" })).toBeInTheDocument();
+  });
+
+  it("does not add future-phase child routes", async () => {
+    renderRoute(`/p/${PROJECT_ALPHA_ID}/sources`, projectRoutes());
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 });

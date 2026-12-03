@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { apiRequest, getHealth } from "./client";
+import {
+  apiRequest,
+  createProject,
+  getHealth,
+  getProject,
+  getProjectWorkflow,
+  listProjects,
+  patchProject,
+} from "./client";
 import { ApiHttpError, ApiNetworkError, ApiProblemError, isBackendUnavailable } from "./errors";
 import { createMockFetch } from "../test/mockFetch";
 
@@ -120,5 +128,53 @@ describe("apiRequest", () => {
     const error = await getHealth().then(() => undefined, (caught: unknown) => caught);
     expect(error).toBeInstanceOf(ApiProblemError);
     expect(isBackendUnavailable(error)).toBe(false);
+  });
+
+  it("sends typed Project requests with the documented headers and query values", async () => {
+    const project = { id: "01JTESTPROJECT00000000000000", name: "Example" };
+    const fetchMock = createMockFetch({
+      "GET /api/v1/projects": { body: { items: [], next_cursor: null, limit: 50 } },
+      "GET /api/v1/projects/01JTESTPROJECT00000000000000": { body: project },
+      "POST /api/v1/projects": { status: 201, body: project },
+      "PATCH /api/v1/projects/01JTESTPROJECT00000000000000": { body: project },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listProjects({ status: "archived", limit: 50, cursor: "next cursor" });
+    await getProject(project.id);
+    await createProject({ name: "Example" }, "operation-key-1");
+    await patchProject(project.id, { status: "archived" });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "/api/v1/projects?status=archived&limit=50&cursor=next+cursor",
+    );
+    expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get("Idempotency-Key")).toBe(
+      "operation-key-1",
+    );
+    expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get("Content-Type")).toBe(
+      "application/json",
+    );
+    expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get("X-XADB-Client")).toBe("web");
+    expect(new Headers(fetchMock.mock.calls[3]?.[1]?.headers).get("X-XADB-Client")).toBe("web");
+    expect(fetchMock.mock.calls[3]?.[0]).toBe(
+      "/api/v1/projects/01JTESTPROJECT00000000000000",
+    );
+  });
+
+  it("requests the workflow under the immutable Project ID", async () => {
+    const fetchMock = createMockFetch({
+      "GET /api/v1/projects/01JTESTPROJECT00000000000000/workflow": {
+        body: { stages: [], next_stage: null },
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getProjectWorkflow("01JTESTPROJECT00000000000000")).resolves.toEqual({
+      stages: [],
+      next_stage: null,
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "/api/v1/projects/01JTESTPROJECT00000000000000/workflow",
+    );
   });
 });
