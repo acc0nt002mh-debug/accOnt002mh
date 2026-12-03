@@ -55,7 +55,7 @@ export function ArchivedSessionsPanel({
                     onClick={() => onNextPage(nextCursor)}
                     type="button"
                   >
-                    Load more archived sessions
+                    Next page
                   </button>
                 ) : null}
               </>

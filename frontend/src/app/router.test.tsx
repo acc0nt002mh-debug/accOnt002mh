@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -8,7 +8,16 @@ import { AppProviders } from "./providers";
 import { createAppQueryClient } from "./queryClient";
 import { appRoutes } from "./router";
 
-function renderRoute(path: string, routes: Parameters<typeof createMockFetch>[0]) {
+function renderRoute(
+  path: string,
+  routes: Parameters<typeof createMockFetch>[0],
+  storedLayout?: { sidebarWidth: number; sidebarCollapsed: boolean; activityId: "sessions" | "workflow" },
+) {
+  if (storedLayout) {
+    window.localStorage.setItem("xadb.ui.v1", JSON.stringify(storedLayout));
+  } else {
+    window.localStorage.removeItem("xadb.ui.v1");
+  }
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
   const fetchMock = createMockFetch(routes);
   vi.stubGlobal("fetch", fetchMock);
@@ -41,13 +50,13 @@ describe("application routes", () => {
     expect(screen.getByRole("textbox", { name: "Session name" })).toBeInTheDocument();
   });
 
-  it("keeps archived-session pagination in the URL and requests the cursor page", async () => {
+  it("uses Next page for URL-backed archived pagination and supports browser Back and Forward", async () => {
     const cursor = "next-page-token";
     const { router, fetchMock } = renderRoute("/?tab=home", {
       "GET /api/v1/projects?status=active&limit=50": { body: makeProjectPage() },
       "GET /api/v1/projects?status=archived&limit=50": {
         body: {
-          ...makeProjectPage([makeProjectResponse({ status: "archived" })]),
+          ...makeProjectPage([makeProjectResponse({ id: PROJECT_ALPHA_ID, name: "Alpha", status: "archived" })]),
           next_cursor: cursor,
         },
       },
@@ -56,10 +65,17 @@ describe("application routes", () => {
       },
     });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Load more archived sessions" }));
+    expect(await screen.findByRole("link", { name: "Alpha" })).toBeInTheDocument();
+    const nextPage = await screen.findByRole("button", { name: "Next page" });
+    await userEvent.click(nextPage);
     expect(router.state.location.search).toContain(`archived_cursor=${encodeURIComponent(cursor)}`);
     expect(await screen.findByRole("link", { name: "Beta" })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("cursor=next-page-token"))).toBe(true);
+
+    await router.navigate(-1);
+    expect(await screen.findByRole("link", { name: "Alpha" })).toBeInTheDocument();
+    await router.navigate(1);
+    expect(await screen.findByRole("link", { name: "Beta" })).toBeInTheDocument();
   });
 
   it("does not show the first-run state for an empty archived cursor page", async () => {
@@ -89,13 +105,18 @@ describe("application routes", () => {
   });
 
   it("loads a Project directly from its URL and derives the active session from pid", async () => {
-    renderRoute(`/p/${PROJECT_ALPHA_ID}`, projectRoutes());
+    const { fetchMock } = renderRoute(`/p/${PROJECT_ALPHA_ID}`, projectRoutes());
 
     expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Alpha/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Alpha" })).toHaveAttribute("aria-current", "page");
     expect(await screen.findByRole("heading", { name: "Next step" })).toBeInTheDocument();
     expect(await screen.findByText("Intake")).toBeInTheDocument();
+    const workflowButton = screen.getByRole("button", { name: "Workflow" });
+    expect(workflowButton).toBeEnabled();
+    await userEvent.click(workflowButton);
+    expect(await screen.findByRole("list", { name: "Project workflow stages" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes(`/projects/${PROJECT_ALPHA_ID}/workflow`))).toHaveLength(1);
   });
 
   it("renders a missing Project at the requested URL without redirecting to Home", async () => {
@@ -112,6 +133,26 @@ describe("application routes", () => {
     expect(await screen.findByRole("heading", { name: "Project not found" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/p/${pid}`);
     expect(screen.queryByRole("heading", { name: "Home" })).not.toBeInTheDocument();
+  });
+
+  it("keeps Workflow disabled for an unknown Project and does not request its workflow", async () => {
+    const pid = PROJECT_BETA_ID;
+    const { fetchMock } = renderRoute(`/p/${pid}`, {
+      ...projectRoutes([]),
+      [`GET /api/v1/projects/${pid}`]: {
+        status: 404,
+        headers: { "content-type": "application/problem+json" },
+        body: makeProjectNotFoundProblem(pid),
+      },
+    }, { sidebarWidth: 280, sidebarCollapsed: false, activityId: "workflow" });
+
+    expect(
+      await within(screen.getByRole("main")).findByRole("heading", { name: "Project not found" }),
+    ).toBeInTheDocument();
+    const workflowButton = screen.getByRole("button", { name: "Workflow" });
+    expect(workflowButton).toBeDisabled();
+    await userEvent.click(workflowButton);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes(`/projects/${pid}/workflow`))).toBe(false);
   });
 
   it("shows archived Projects as read-only and reports a restore name conflict", async () => {
@@ -139,6 +180,7 @@ describe("application routes", () => {
 
     expect(await screen.findByRole("heading", { name: "This session is archived and read-only" })).toBeInTheDocument();
     expect(screen.getByText("Archived")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Workflow" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("An active Project already uses this name.");
     expect(router.state.location.pathname).toBe(`/p/${pid}`);
