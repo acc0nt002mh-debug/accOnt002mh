@@ -53,11 +53,13 @@ CREATE TABLE audit_events (
     actor_ref TEXT,
     action TEXT NOT NULL,
     object_type TEXT NOT NULL,
-    object_id TEXT,
+    object_id TEXT NOT NULL,
     project_id TEXT REFERENCES projects(id) ON DELETE RESTRICT,
     details TEXT NOT NULL CHECK (json_valid(details)),
-    prev_hash TEXT CHECK (prev_hash IS NULL OR length(prev_hash) = 64),
-    hash TEXT NOT NULL CHECK (length(hash) = 64),
+    prev_hash TEXT NOT NULL
+        CHECK (length(prev_hash) = 64 AND prev_hash NOT GLOB '*[^0-9a-f]*'),
+    hash TEXT NOT NULL
+        CHECK (length(hash) = 64 AND hash NOT GLOB '*[^0-9a-f]*'),
     hash_version INTEGER NOT NULL DEFAULT 1 CHECK (hash_version >= 1)
 ) STRICT;
 
@@ -79,7 +81,10 @@ CREATE TRIGGER audit_events_insert_guard
 BEFORE INSERT ON audit_events
 WHEN NEW.seq IS NOT COALESCE((SELECT MAX(seq) FROM audit_events), 0) + 1
     OR EXISTS (SELECT 1 FROM audit_events WHERE id = NEW.id)
-    OR NEW.prev_hash IS NOT (SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1)
+    OR NEW.prev_hash IS NOT COALESCE(
+        (SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1),
+        '0000000000000000000000000000000000000000000000000000000000000000'
+    )
 BEGIN
     SELECT RAISE(ABORT, 'audit_events insert must extend the chain');
 END;

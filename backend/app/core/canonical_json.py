@@ -45,6 +45,30 @@ def dumps(value: Any) -> str:
     return result
 
 
+def _object_from_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, item in pairs:
+        normalized_key = unicodedata.normalize("NFC", key)
+        if normalized_key in result:
+            raise ValueError("JSON object keys collide after NFC normalization.")
+        result[normalized_key] = item
+    return result
+
+
+def _reject_non_finite_constant(value: str) -> Any:
+    raise ValueError(f"JSON does not permit the {value} constant.")
+
+
+def loads(value: str | bytes) -> Any:
+    """Parse JSON while rejecting duplicate keys and applying canonical NFC rules."""
+    parsed = json.loads(
+        value,
+        object_pairs_hook=_object_from_pairs,
+        parse_constant=_reject_non_finite_constant,
+    )
+    return _normalise(parsed)
+
+
 def canonical_bytes(value: Any) -> bytes:
     return dumps(value).encode("utf-8")
 

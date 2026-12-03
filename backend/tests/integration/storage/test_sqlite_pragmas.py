@@ -12,6 +12,7 @@ def test_each_connection_has_required_pragmas(database: Database) -> None:
         with database.connection() as connection:
             assert connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
             assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+            assert connection.execute("PRAGMA recursive_triggers").fetchone()[0] == 1
             assert connection.execute("PRAGMA busy_timeout").fetchone()[0] == 5000
             assert connection.execute("PRAGMA synchronous").fetchone()[0] == 1
 

@@ -1,21 +1,36 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from app.audit.models import AuditEvent
 from app.audit.repository import AuditRepository
 from app.core.actors import Actor, AuditAction
-from app.core.canonical_json import canonical_bytes
+from app.core.canonical_json import canonical_bytes, loads
 from app.core.clock import Clock, SystemClock, utc_timestamp
 from app.core.ids import new_ulid
 
 _GENESIS_HASH = "0" * 64
+_AUDIT_PAYLOAD_FIELDS = frozenset(
+    {
+        "seq",
+        "id",
+        "ts",
+        "actor_kind",
+        "actor_ref",
+        "action",
+        "object_type",
+        "object_id",
+        "project_id",
+        "details",
+    }
+)
+_HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _PROJECT_DETAIL_KEYS: dict[str, frozenset[str]] = {
     "project.created": frozenset({"project_id"}),
     "project.updated": frozenset({"project_id"}),
@@ -31,9 +46,16 @@ class ChainVerification:
     first_bad_seq: int | None = None
 
 
-def audit_digest(event: dict[str, Any], previous_hash: str | None) -> str:
-    predecessor = previous_hash if previous_hash is not None else _GENESIS_HASH
-    preimage = b"xadb.audit.v1\n" + predecessor.encode("ascii") + b"\n" + canonical_bytes(event)
+def audit_digest(event: dict[str, Any], previous_hash_hex: str) -> str:
+    if set(event) != _AUDIT_PAYLOAD_FIELDS:
+        raise ValueError("Audit v1 payload fields are invalid.")
+    if type(event["object_id"]) is not str:
+        raise ValueError("Audit v1 object_id must be a string.")
+    if not _HASH_PATTERN.fullmatch(previous_hash_hex):
+        raise ValueError("Audit predecessor hash must be 64 lowercase hexadecimal characters.")
+    preimage = (
+        b"XADB-AUDIT-v1\n" + bytes.fromhex(previous_hash_hex) + b"\n" + canonical_bytes(event)
+    )
     return hashlib.sha256(preimage).hexdigest()
 
 
@@ -70,7 +92,7 @@ class AuditService:
         actor: Actor,
         action: AuditAction,
         object_type: str,
-        object_id: str | None,
+        object_id: str,
         *,
         project_id: str | None = None,
         details: dict[str, Any] | None = None,
@@ -81,14 +103,15 @@ class AuditService:
             raise ValueError("Audit actor kind is invalid.")
         if actor.ref is not None and len(actor.ref) > 256:
             raise ValueError("Audit actor reference is too long.")
+        if type(object_id) is not str:
+            raise ValueError("Audit object ID is required.")
         if not object_type or len(object_type) > 128:
             raise ValueError("Audit object type is invalid.")
         checked_details = _validate_details(action, details)
         tip = self.repository.tip(connection)
-        previous_hash = tip[1] if tip is not None else None
+        previous_hash = tip[1] if tip is not None else _GENESIS_HASH
         sequence = tip[0] + 1 if tip is not None else 1
         event_values: dict[str, Any] = {
-            "v": 1,
             "seq": sequence,
             "id": self.id_generator(),
             "ts": utc_timestamp(self.clock.now()),
@@ -120,20 +143,46 @@ class AuditService:
         return event
 
     def verify_chain(self, connection: sqlite3.Connection) -> ChainVerification:
-        previous_hash: str | None = None
-        previous_seq = 0
+        previous_hash = _GENESIS_HASH
+        expected_seq = 1
         for row in self.repository.all(connection):
-            sequence = int(row["seq"])
-            if sequence <= 0 or sequence <= previous_seq:
+            raw_sequence = row["seq"]
+            if type(raw_sequence) is not int or raw_sequence != expected_seq:
+                bad_sequence = raw_sequence if type(raw_sequence) is int else expected_seq
+                return ChainVerification(ok=False, first_bad_seq=bad_sequence)
+            sequence = raw_sequence
+            if type(row["hash_version"]) is not int or row["hash_version"] != 1:
                 return ChainVerification(ok=False, first_bad_seq=sequence)
-            if row["hash_version"] != 1:
+            if (
+                type(row["id"]) is not str
+                or type(row["ts"]) is not str
+                or type(row["actor_kind"]) is not str
+                or (row["actor_ref"] is not None and type(row["actor_ref"]) is not str)
+                or type(row["action"]) is not str
+                or type(row["object_type"]) is not str
+                or type(row["object_id"]) is not str
+                or (row["project_id"] is not None and type(row["project_id"]) is not str)
+                or type(row["prev_hash"]) is not str
+                or type(row["hash"]) is not str
+                or row["actor_kind"] not in ("user", "agent", "system")
+                or row["action"] not in _PROJECT_DETAIL_KEYS
+                or row["object_type"] != "project"
+            ):
                 return ChainVerification(ok=False, first_bad_seq=sequence)
             if row["prev_hash"] != previous_hash:
                 return ChainVerification(ok=False, first_bad_seq=sequence)
+            if not _HASH_PATTERN.fullmatch(row["hash"]):
+                return ChainVerification(ok=False, first_bad_seq=sequence)
+            timestamp = row["ts"]
+            if not timestamp.endswith("Z"):
+                return ChainVerification(ok=False, first_bad_seq=sequence)
             try:
-                details = json.loads(str(row["details"]))
+                datetime.fromisoformat(timestamp[:-1] + "+00:00")
+                details = loads(str(row["details"]))
+                if type(details) is not dict:
+                    return ChainVerification(ok=False, first_bad_seq=sequence)
+                _validate_details(str(row["action"]), details)
                 event_values: dict[str, Any] = {
-                    "v": 1,
                     "seq": sequence,
                     "id": row["id"],
                     "ts": row["ts"],
@@ -146,10 +195,10 @@ class AuditService:
                     "details": details,
                 }
                 expected = audit_digest(event_values, previous_hash)
-            except (TypeError, ValueError, json.JSONDecodeError):
+            except (TypeError, ValueError):
                 return ChainVerification(ok=False, first_bad_seq=sequence)
             if expected != row["hash"]:
                 return ChainVerification(ok=False, first_bad_seq=sequence)
             previous_hash = str(row["hash"])
-            previous_seq = sequence
+            expected_seq += 1
         return ChainVerification(ok=True)

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import sqlite3
 from collections.abc import Sequence
 from typing import Any
 
 from app.audit.models import AuditEvent
-from app.core.canonical_json import dumps
+from app.core.canonical_json import dumps, loads
 
 
 class AuditRepository:
@@ -67,5 +66,5 @@ class AuditRepository:
     @staticmethod
     def to_model(row: sqlite3.Row) -> AuditEvent:
         values: dict[str, Any] = dict(row)
-        values["details"] = json.loads(str(values["details"]))
+        values["details"] = loads(str(values["details"]))
         return AuditEvent.model_validate(values)

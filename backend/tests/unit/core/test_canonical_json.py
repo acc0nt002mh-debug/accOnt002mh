@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.canonical_json import canonical_bytes, dumps, sha256
+from app.core.canonical_json import canonical_bytes, dumps, loads, sha256
 
 
 def test_canonical_json_golden_representation_and_hash() -> None:
@@ -23,6 +23,26 @@ def test_canonical_json_normalizes_keys_and_values_to_nfc() -> None:
     assert dumps({"e\u0301": "e\u0301"}) == '{"é":"é"}'
     with pytest.raises(ValueError, match="collide after NFC"):
         dumps({"é": 1, "e\u0301": 2})
+
+
+def test_canonical_json_loads_normalize_keys_and_values_to_nfc() -> None:
+    assert loads('{"e\\u0301":"e\\u0301"}') == {"é": "é"}
+
+
+@pytest.mark.parametrize(
+    "value",
+    ['{"key":1,"key":2}', '{"é":1,"e\\u0301":2}'],
+)
+def test_canonical_json_loads_reject_duplicate_and_normalization_collision_keys(
+    value: str,
+) -> None:
+    with pytest.raises(ValueError, match="keys collide"):
+        loads(value)
+
+
+def test_canonical_json_loads_reject_non_finite_constants() -> None:
+    with pytest.raises(ValueError, match="does not permit"):
+        loads('{"value":NaN}')
 
 
 def test_canonical_json_keeps_integer_boolean_and_float_types_distinct() -> None:

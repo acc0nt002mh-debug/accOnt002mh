@@ -56,13 +56,12 @@ def _candidate_values(
     *,
     seq: int,
     event_id: str,
-    prev_hash: str | None,
+    prev_hash: str,
 ) -> tuple[Any, ...]:
     timestamp = "2026-12-03T00:00:00.000000Z"
     details = {"project_id": _PROJECT_ID}
     digest = audit_digest(
         {
-            "v": 1,
             "seq": seq,
             "id": event_id,
             "ts": timestamp,
@@ -112,7 +111,6 @@ def _append_in_process(database_path: str, project_id: str, event_count: int) ->
 
 def test_audit_digest_golden_vector_freezes_event_and_formula() -> None:
     event = {
-        "v": 1,
         "seq": 1,
         "id": _EVENT_ID,
         "ts": "2026-12-03T00:00:00.000000Z",
@@ -125,8 +123,8 @@ def test_audit_digest_golden_vector_freezes_event_and_formula() -> None:
         "details": {"project_id": _PROJECT_ID},
     }
 
-    assert audit_digest(event, None) == (
-        "c8021a1b49829c0022033ce849fd895262d373c8db12bf7522eec1a91b2be001"
+    assert audit_digest(event, "0" * 64) == (
+        "f2b3be99d695510c7e0dd35111886b09b075aef11755f2927a7fa2c8491550b5"
     )
 
 
@@ -141,12 +139,53 @@ def test_append_writes_global_genesis_and_continuous_chain(
     second = _append(database, service)
 
     assert first.seq == 1
-    assert first.prev_hash is None
+    assert first.prev_hash == "0" * 64
     assert first.hash_version == 1
     assert second.seq == 2
     assert second.prev_hash == first.hash
     with database.connection() as connection:
         assert service.verify_chain(connection).ok
+
+
+def test_audit_schema_requires_object_id_and_lowercase_hashes(
+    database: Database,
+) -> None:
+    _seed_project(database)
+    first = _append(database, AuditService(), "project.created")
+    valid_values = _candidate_values(
+        seq=2,
+        event_id="00000000000000000000000004",
+        prev_hash=first.hash,
+    )
+    columns = (
+        "seq, id, ts, actor_kind, actor_ref, action, object_type, object_id, "
+        "project_id, details, prev_hash, hash, hash_version"
+    )
+
+    with database.connection() as connection:
+        schema = {
+            str(row["name"]): row
+            for row in connection.execute("PRAGMA table_info(audit_events)").fetchall()
+        }
+        assert schema["object_id"]["notnull"] == 1
+        assert schema["prev_hash"]["notnull"] == 1
+        assert schema["hash"]["notnull"] == 1
+        before = _snapshot(connection)
+
+    missing_object = list(valid_values)
+    missing_object[7] = None
+    malformed_hash = list(valid_values)
+    malformed_hash[11] = "A" * 64
+    for candidate in (missing_object, malformed_hash):
+        with pytest.raises(sqlite3.IntegrityError):
+            with database.unit_of_work() as connection:
+                connection.execute(
+                    f"INSERT INTO audit_events ({columns}) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    candidate,
+                )
+        with database.connection() as connection:
+            assert _snapshot(connection) == before
 
 
 def test_append_requires_the_callers_open_write_transaction(
@@ -196,8 +235,11 @@ def test_audit_details_allowlist_rejects_values_and_paths(
     ("attack", "expected_bad_seq"),
     [
         ("details", 2),
+        ("genesis", 1),
         ("prev_hash", 2),
+        ("unsupported_version", 2),
         ("hash", 2),
+        ("unknown_action", 2),
         ("swap", 1),
         ("delete_middle", 3),
     ],
@@ -224,6 +266,19 @@ def test_verify_chain_detects_tampering(
             connection.execute(
                 "UPDATE audit_events SET prev_hash = ? WHERE seq = 2",
                 ("f" * 64,),
+            )
+        elif attack == "genesis":
+            connection.execute(
+                "UPDATE audit_events SET prev_hash = ? WHERE seq = 1",
+                ("f" * 64,),
+            )
+        elif attack == "unsupported_version":
+            connection.execute(
+                "UPDATE audit_events SET hash_version = 2 WHERE seq = 2",
+            )
+        elif attack == "unknown_action":
+            connection.execute(
+                "UPDATE audit_events SET action = 'project.unknown' WHERE seq = 2",
             )
         elif attack == "hash":
             connection.execute(
@@ -255,11 +310,10 @@ def test_a_fully_recomputed_unkeyed_chain_can_verify(database: Database) -> None
             "UPDATE audit_events SET details = ? WHERE seq = 1",
             (json.dumps({"project_id": _OTHER_ID}),),
         )
-        previous_hash: str | None = None
+        previous_hash = "0" * 64
         rows = connection.execute("SELECT * FROM audit_events ORDER BY seq").fetchall()
         for row in rows:
             event = {
-                "v": 1,
                 "seq": row["seq"],
                 "id": row["id"],
                 "ts": row["ts"],
@@ -315,7 +369,7 @@ def test_database_guard_rejects_adversarial_audit_mutations_without_row_changes(
     new_id = "00000000000000000000000004"
     seq = 2
     event_id = new_id
-    prev_hash: str | None = first.hash
+    prev_hash = first.hash
     sql_prefix = "INSERT INTO audit_events"
     conflict = ""
     columns = (

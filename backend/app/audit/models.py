@@ -17,9 +17,9 @@ class AuditEvent(BaseModel):
     actor_ref: str | None
     action: str
     object_type: str
-    object_id: str | None
+    object_id: str
     project_id: str | None
     details: Any
-    prev_hash: str | None
+    prev_hash: str
     hash: str
     hash_version: int = 1

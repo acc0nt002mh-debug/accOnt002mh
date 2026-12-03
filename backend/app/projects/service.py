@@ -46,7 +46,7 @@ class AuditAppender(Protocol):
         actor: Actor,
         action: AuditAction,
         object_type: str,
-        object_id: str | None,
+        object_id: str,
         *,
         project_id: str | None = None,
         details: dict[str, Any] | None = None,
