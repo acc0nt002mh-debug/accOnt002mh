@@ -122,7 +122,7 @@ def test_project_list_sort_errors_follow_the_authoritative_code_mapping(api_cont
     malformed = client.get("/api/v1/projects?sort=name")
 
     assert unsupported_field.status_code == 422
-    assert unsupported_field.json()["code"] == "SORT_NOT_ALLOWED"
+    assert unsupported_field.json()["code"] == "VALIDATION_ERROR"
     assert unsupported_direction.status_code == 422
     assert unsupported_direction.json()["code"] == "VALIDATION_ERROR"
     assert malformed.status_code == 422

@@ -516,9 +516,11 @@ export interface operations {
     create_project: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description Optional idempotency key containing 1–128 ASCII characters. */
                 "Idempotency-Key"?: string | null;
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
             };
             path?: never;
             cookie?: never;
@@ -731,7 +733,10 @@ export interface operations {
     patch_project: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
             path: {
                 pid: string;
             };

@@ -272,6 +272,18 @@
               "title": "Idempotency-Key"
             },
             "description": "Optional idempotency key containing 1–128 ASCII characters."
+          },
+          {
+            "name": "X-XADB-Client",
+            "in": "header",
+            "required": true,
+            "description": "Required for state-changing requests; the accepted value is web.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            }
           }
         ],
         "requestBody": {
@@ -984,6 +996,18 @@
             "schema": {
               "type": "string",
               "title": "Pid"
+            }
+          },
+          {
+            "name": "X-XADB-Client",
+            "in": "header",
+            "required": true,
+            "description": "Required for state-changing requests; the accepted value is web.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
             }
           }
         ],

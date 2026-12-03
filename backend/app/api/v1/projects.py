@@ -87,10 +87,10 @@ def _project_list_query(
                 "The sort value is invalid.",
             )
         if field not in {"created_at", "name", "updated_at"}:
-            raise DomainError(
-                "SORT_NOT_ALLOWED",
+            raise _field_error(
+                ["query", "sort"],
+                "UNSUPPORTED_SORT_FIELD",
                 "The requested project sort field is not supported.",
-                status_code=422,
             )
         if direction not in {"asc", "desc"}:
             raise _field_error(

@@ -101,6 +101,32 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
     assert sort_schema["type"] == "string"
     assert "Repeated or comma-separated values are rejected" in sort_parameter["description"]
 
+    required_client_header = {
+        "name": "X-XADB-Client",
+        "in": "header",
+    }
+    write_operations = (
+        ("post", "/api/v1/projects"),
+        ("patch", "/api/v1/projects/{pid}"),
+    )
+    for method, path in write_operations:
+        operation_parameters = snapshot["paths"][path][method]["parameters"]
+        client_header = next(
+            parameter
+            for parameter in operation_parameters
+            if {"name": parameter["name"], "in": parameter["in"]} == required_client_header
+        )
+        assert client_header["required"] is True
+        assert client_header["schema"]["enum"] == ["web"]
+
+    for path_item in snapshot["paths"].values():
+        for method, operation in path_item.items():
+            if method.lower() == "get":
+                assert all(
+                    parameter["name"] != "X-XADB-Client"
+                    for parameter in operation.get("parameters", [])
+                )
+
 
 def test_export_is_deterministic_and_uses_real_route_schemas(tmp_path: Path) -> None:
     destination = tmp_path / "openapi.json"
