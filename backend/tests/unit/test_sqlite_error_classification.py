@@ -7,7 +7,7 @@ import sqlite3
 import pytest
 
 from app.core.errors import problem_response
-from app.projects.service import _sqlite_domain_error
+from app.core.sqlite_errors import sqlite_domain_error
 
 
 def _error_with_code(code: int, message: str) -> sqlite3.OperationalError:
@@ -17,7 +17,7 @@ def _error_with_code(code: int, message: str) -> sqlite3.OperationalError:
 
 
 def _problem_for(error: sqlite3.Error) -> tuple[int, dict[str, object]]:
-    mapped = _sqlite_domain_error(error)
+    mapped = sqlite_domain_error(error)
     assert mapped is not None
     response = problem_response(
         request_id="request-1",
@@ -72,4 +72,4 @@ def test_sqlite_locked_is_sanitized_internal_error_and_logged(
 def test_sqlite_error_message_alone_does_not_classify_contention() -> None:
     error = sqlite3.OperationalError("database is locked")
 
-    assert _sqlite_domain_error(error) is None
+    assert sqlite_domain_error(error) is None

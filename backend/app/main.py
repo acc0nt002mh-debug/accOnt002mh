@@ -5,7 +5,6 @@ import logging
 import socket
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from importlib import metadata
 from typing import Any
 
 import uvicorn
@@ -23,6 +22,8 @@ from app.projects.service import ProjectService
 from app.storage.migrate import Migrator
 from app.storage.sqlite import Database
 from app.storage.workspace import Workspace
+
+API_CONTRACT_VERSION = "0.2.0"
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -49,7 +50,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     app = FastAPI(
         title="X-AgenticDB API",
-        version=metadata.version("x-agenticdb-backend"),
+        version=API_CONTRACT_VERSION,
         docs_url="/docs" if settings.env == "dev" else None,
         redoc_url="/redoc" if settings.env == "dev" else None,
         openapi_url="/openapi.json" if settings.env == "dev" else None,
@@ -78,6 +79,31 @@ def create_app(settings: Settings) -> FastAPI:
                     if isinstance(content, dict) and "application/problem+json" in content:
                         # FastAPI adds a default JSON type too; runtime errors use Problem+JSON.
                         content.pop("application/json", None)
+
+        client_header_parameter = {
+            "name": "X-XADB-Client",
+            "in": "header",
+            "required": True,
+            "description": "Required for state-changing requests; the accepted value is web.",
+            "schema": {"type": "string", "enum": ["web"]},
+        }
+        write_operations = (
+            ("/api/v1/projects", "post"),
+            ("/api/v1/projects/{pid}", "patch"),
+        )
+        paths = schema.get("paths", {})
+        for path, method in write_operations:
+            path_item = paths.get(path, {})
+            operation = path_item.get(method, {}) if isinstance(path_item, dict) else {}
+            if not isinstance(operation, dict):
+                continue
+            parameters = operation.setdefault("parameters", [])
+            if not any(
+                parameter.get("name") == "X-XADB-Client" and parameter.get("in") == "header"
+                for parameter in parameters
+                if isinstance(parameter, dict)
+            ):
+                parameters.append(dict(client_header_parameter))
         return schema
 
     app.openapi = openapi_with_problem_media_types  # type: ignore[method-assign]

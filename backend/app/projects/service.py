@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import logging
 import sqlite3
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from typing import Any, NoReturn, Protocol
+from typing import Any, Protocol
 
 from app.core.actors import Actor, AuditAction
 from app.core.clock import Clock, SystemClock, utc_timestamp
@@ -12,6 +11,7 @@ from app.core.cursor import CursorPosition, decode_cursor, encode_cursor
 from app.core.errors import DomainError
 from app.core.ids import new_ulid
 from app.core.names import normalize_project_name, project_name_key
+from app.core.sqlite_errors import raise_sqlite_error
 from app.projects.models import (
     ProjectCreate,
     ProjectListQuery,
@@ -30,8 +30,6 @@ from app.projects.workflow import (
     WorkflowAggregator,
     ZeroProjectCountsProvider,
 )
-
-_LOGGER = logging.getLogger("xagenticdb")
 
 
 class UnitOfWorkProvider(Protocol):
@@ -54,35 +52,6 @@ class AuditAppender(Protocol):
         project_id: str | None = None,
         details: dict[str, Any] | None = None,
     ) -> Any: ...
-
-
-def _sqlite_domain_error(error: sqlite3.Error) -> DomainError | None:
-    code = getattr(error, "sqlite_errorcode", None)
-    if not isinstance(code, int):
-        return None
-    primary_code = code & 0xFF
-    if primary_code == sqlite3.SQLITE_BUSY:
-        return DomainError(
-            "DATABASE_BUSY",
-            "The database is temporarily busy. Retry the request.",
-            status_code=503,
-            retryable=True,
-        )
-    if primary_code == sqlite3.SQLITE_LOCKED:
-        _LOGGER.error("SQLite returned SQLITE_LOCKED (error code=%s).", code)
-        return DomainError(
-            "INTERNAL_ERROR",
-            "The backend encountered an internal error.",
-            status_code=500,
-        )
-    return None
-
-
-def _raise_sqlite_error(error: sqlite3.Error) -> NoReturn:
-    mapped = _sqlite_domain_error(error)
-    if mapped is not None:
-        raise mapped from error
-    raise error
 
 
 def _invalid_name_error() -> DomainError:
@@ -132,6 +101,20 @@ class ProjectService:
 
     def create(self, command: ProjectCreate, actor: Actor) -> ProjectOut:
         try:
+            with self.database.unit_of_work() as connection:
+                return self.create_in_transaction(connection, command, actor)
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def create_in_transaction(
+        self,
+        connection: sqlite3.Connection,
+        command: ProjectCreate,
+        actor: Actor,
+    ) -> ProjectOut:
+        if not connection.in_transaction:
+            raise RuntimeError("Project creation requires the caller's open transaction.")
+        try:
             name = normalize_project_name(command.name)
             name_key = project_name_key(name)
         except (TypeError, ValueError):
@@ -139,34 +122,33 @@ class ProjectService:
         project_id = self.id_generator()
         timestamp = utc_timestamp(self.clock.now())
         try:
-            with self.database.unit_of_work() as connection:
-                if self.repository.active_name_exists(connection, name_key):
-                    raise _name_taken_error()
-                self.repository.insert(
-                    connection,
-                    project_id=project_id,
-                    name=name,
-                    description=command.description,
-                    name_key=name_key,
-                    timestamp=timestamp,
-                )
-                self.audit.append(
-                    connection,
-                    actor,
-                    "project.created",
-                    "project",
-                    project_id,
-                    project_id=project_id,
-                    details={"project_id": project_id},
-                )
-                row = self.repository.get(connection, project_id)
-                if row is None:
-                    raise RuntimeError("Created project could not be read in its transaction.")
-                return self._to_output(row)
+            if self.repository.active_name_exists(connection, name_key):
+                raise _name_taken_error()
+            self.repository.insert(
+                connection,
+                project_id=project_id,
+                name=name,
+                description=command.description,
+                name_key=name_key,
+                timestamp=timestamp,
+            )
+            self.audit.append(
+                connection,
+                actor,
+                "project.created",
+                "project",
+                project_id,
+                project_id=project_id,
+                details={"project_id": project_id},
+            )
+            row = self.repository.get(connection, project_id)
+            if row is None:
+                raise RuntimeError("Created project could not be read in its transaction.")
+            return self._to_output(row)
         except sqlite3.Error as error:
             if isinstance(error, sqlite3.IntegrityError) and "projects.name_key" in str(error):
                 raise _name_taken_error() from error
-            _raise_sqlite_error(error)
+            raise_sqlite_error(error)
 
     def get(self, project_id: str) -> ProjectOut:
         try:
@@ -180,7 +162,7 @@ class ProjectService:
                     )
                 return self._to_output(row)
         except sqlite3.Error as error:
-            _raise_sqlite_error(error)
+            raise_sqlite_error(error)
 
     def list(self, query: ProjectListQuery | None = None) -> ProjectPage:
         params = query or ProjectListQuery()
@@ -231,7 +213,7 @@ class ProjectService:
                     )
                 return ProjectPage(items=items, next_cursor=next_cursor, limit=params.limit)
         except sqlite3.Error as error:
-            _raise_sqlite_error(error)
+            raise_sqlite_error(error)
 
     def update(
         self,
@@ -333,7 +315,7 @@ class ProjectService:
                     raise RuntimeError("Updated project could not be read in its transaction.")
                 return self._to_output(updated)
         except sqlite3.Error as error:
-            _raise_sqlite_error(error)
+            raise_sqlite_error(error)
 
     def require_active(self, project_id: str) -> ProjectOut:
         project = self.get(project_id)

@@ -90,6 +90,39 @@ def test_create_normalizes_name_and_returns_zero_counts(
     assert _audit_rows(database)[0][1] == "project.created"
 
 
+def test_create_in_transaction_uses_and_rolls_back_with_caller_uow(
+    database: Database,
+    frozen_clock: Any,
+) -> None:
+    service = _service(database, frozen_clock=frozen_clock)
+    with pytest.raises(RuntimeError, match="force outer rollback"):
+        with database.unit_of_work() as connection:
+            created = service.create_in_transaction(
+                connection,
+                ProjectCreate(name="Transaction-owned"),
+                _ACTOR,
+            )
+            assert created.name == "Transaction-owned"
+            assert connection.in_transaction
+            raise RuntimeError("force outer rollback")
+
+    with database.connection() as connection:
+        assert connection.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0
+        assert connection.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0] == 0
+
+
+def test_create_in_transaction_requires_an_open_transaction(database: Database) -> None:
+    service = _service(database)
+
+    with database.connection() as connection:
+        with pytest.raises(RuntimeError, match="caller's open transaction"):
+            service.create_in_transaction(
+                connection,
+                ProjectCreate(name="No transaction"),
+                _ACTOR,
+            )
+
+
 def test_equivalent_unicode_names_have_one_database_authoritative_winner(
     database: Database,
     frozen_clock: Any,

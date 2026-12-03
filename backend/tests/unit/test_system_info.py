@@ -28,6 +28,7 @@ def test_system_info_matches_runtime_and_config(
 
     assert response.status_code == 200
     body = response.json()
+    assert body["app_version"] == "0.1.0"
     assert set(body) == {
         "app_version",
         "python",
