@@ -58,19 +58,37 @@ def _candidate_values(
     event_id: str,
     prev_hash: str | None,
 ) -> tuple[Any, ...]:
+    timestamp = "2026-12-03T00:00:00.000000Z"
+    details = {"project_id": _PROJECT_ID}
+    digest = audit_digest(
+        {
+            "v": 1,
+            "seq": seq,
+            "id": event_id,
+            "ts": timestamp,
+            "actor_kind": "system",
+            "actor_ref": None,
+            "action": "project.updated",
+            "object_type": "project",
+            "object_id": _PROJECT_ID,
+            "project_id": _PROJECT_ID,
+            "details": details,
+        },
+        prev_hash,
+    )
     return (
         seq,
         event_id,
-        "2026-12-03T00:00:00.000000Z",
+        timestamp,
         "system",
         None,
         "project.updated",
         "project",
         _PROJECT_ID,
         _PROJECT_ID,
-        json.dumps({"project_id": _PROJECT_ID}),
+        json.dumps(details),
         prev_hash,
-        "f" * 64,
+        digest,
         1,
     )
 
@@ -278,6 +296,8 @@ def test_a_fully_recomputed_unkeyed_chain_can_verify(database: Database) -> None
         "auto_sequence",
         "wrong_prev_hash",
         "ignore_wrong_prev_hash",
+        "ignore_duplicate_id",
+        "ignore_duplicate_seq",
         "upsert_id",
         "upsert_seq",
         "upsert_nothing",
@@ -310,9 +330,21 @@ def test_database_guard_rejects_adversarial_audit_mutations_without_row_changes(
         sql = "DELETE FROM audit_events WHERE seq = 1"
         parameters = ()
     else:
-        if attack in ("replace_seq", "replace_into", "sequence_conflict", "upsert_seq"):
+        if attack in (
+            "replace_seq",
+            "replace_into",
+            "sequence_conflict",
+            "upsert_seq",
+            "ignore_duplicate_seq",
+        ):
             seq = 1
-        if attack in ("replace_id", "duplicate_id", "upsert_id", "upsert_nothing"):
+        if attack in (
+            "replace_id",
+            "duplicate_id",
+            "upsert_id",
+            "upsert_nothing",
+            "ignore_duplicate_id",
+        ):
             event_id = first.id
         if attack in ("wrong_prev_hash", "ignore_wrong_prev_hash"):
             prev_hash = "0" * 64
@@ -324,7 +356,11 @@ def test_database_guard_rejects_adversarial_audit_mutations_without_row_changes(
                 if attack == "replace_seq" or attack == "replace_id"
                 else "REPLACE INTO audit_events"
             )
-        if attack == "ignore_wrong_prev_hash":
+        if attack in (
+            "ignore_wrong_prev_hash",
+            "ignore_duplicate_id",
+            "ignore_duplicate_seq",
+        ):
             sql_prefix = "INSERT OR IGNORE INTO audit_events"
         if attack == "upsert_id":
             conflict = " ON CONFLICT(id) DO UPDATE SET action = excluded.action"
