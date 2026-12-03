@@ -117,6 +117,58 @@ def test_domain_error_context_contains_only_safe_ids_and_counts(
     }
 
 
+def test_domain_error_context_mutation_cannot_leak_a_path_through_handler(
+    settings_factory: Any,
+) -> None:
+    app = create_app(settings_factory())
+    sentinel = r"C:\private\F01_MUTATED_CONTEXT_PATH"
+
+    def raise_mutated_error() -> None:
+        error = DomainError(
+            "CONFLICT_EXAMPLE",
+            "The requested operation conflicts with current state.",
+            status_code=409,
+            context={"source_id": "safe-source-id"},
+        )
+        assert error.context is not None
+        error.context["source_id"] = sentinel
+        raise error
+
+    app.add_api_route("/api/v1/test-mutated-domain-context", raise_mutated_error, methods=["GET"])
+    response = _client_for(app).get("/api/v1/test-mutated-domain-context")
+
+    body = _assert_problem(response, 409, "CONFLICT_EXAMPLE")
+    assert sentinel not in response.text
+    assert "C:\\private\\F01_MUTATED_CONTEXT_PATH" not in response.text
+    assert "context" not in body
+
+
+def test_domain_error_context_added_unsafe_entry_is_omitted_by_handler(
+    settings_factory: Any,
+) -> None:
+    app = create_app(settings_factory())
+    sentinel = r"C:\private\F01_ADDED_CONTEXT_PATH"
+
+    def raise_mutated_error() -> None:
+        error = DomainError(
+            "CONFLICT_EXAMPLE",
+            "The requested operation conflicts with current state.",
+            status_code=409,
+            context={"active_count": 2},
+        )
+        assert error.context is not None
+        error.context["private_path"] = sentinel
+        raise error
+
+    app.add_api_route("/api/v1/test-added-domain-context", raise_mutated_error, methods=["GET"])
+    response = _client_for(app).get("/api/v1/test-added-domain-context")
+
+    body = _assert_problem(response, 409, "CONFLICT_EXAMPLE")
+    assert sentinel not in response.text
+    assert "private_path" not in response.text
+    assert "context" not in body
+
+
 def test_domain_error_rejects_paths_in_public_context() -> None:
     import pytest
 

@@ -19,13 +19,13 @@ _SAFE_CONTEXT_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
 def _safe_context(
-    context: Mapping[str, str | int | None] | None,
-) -> dict[str, str | int | None] | None:
+    context: Mapping[str, str | int | float | bool | None] | None,
+) -> dict[str, str | int | float | bool | None] | None:
     if context is None:
         return None
-    safe: dict[str, str | int | None] = {}
+    safe: dict[str, str | int | float | bool | None] = {}
     for key, value in context.items():
-        if not _CONTEXT_KEY.fullmatch(key):
+        if type(key) is not str or not _CONTEXT_KEY.fullmatch(key):
             raise ValueError("Problem context keys must be safe identifiers.")
         if key.endswith("_id"):
             if value is not None and (
@@ -96,13 +96,19 @@ def problem_response(
     detail: str,
     retryable: bool = False,
     errors: Sequence[dict[str, Any]] | None = None,
-    context: Mapping[str, str | int | None] | None = None,
+    context: Mapping[str, str | int | float | bool | None] | None = None,
 ) -> JSONResponse:
     problem_errors = (
         [ProblemFieldError.model_validate(error) for error in errors]
         if errors is not None
         else None
     )
+    try:
+        safe_context = _safe_context(context)
+    except Exception:
+        # Context is optional diagnostic metadata. Fail closed if it was mutated
+        # or malformed after DomainError construction.
+        safe_context = None
     body = Problem(
         type=f"urn:xadb:error:{code}",
         title=title,
@@ -113,7 +119,7 @@ def problem_response(
         request_id=request_id,
         retryable=retryable,
         errors=problem_errors,
-        context=dict(context) if context is not None else None,
+        context=safe_context,
     ).model_dump(mode="json", exclude_none=True)
 
     headers = {**HARDENING_HEADERS, "X-Request-ID": request_id}
