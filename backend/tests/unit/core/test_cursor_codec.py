@@ -32,6 +32,10 @@ def test_cursor_round_trip_is_unsigned_and_fingerprints_the_implicit_id_key() ->
 
     assert "." not in token
     assert order_fingerprint("name", "asc") == hashlib.sha256(b"name:asc,id:asc").hexdigest()[:16]
+    assert (
+        order_fingerprint("created_at", "desc")
+        == hashlib.sha256(b"created_at:desc,id:asc").hexdigest()[:16]
+    )
     assert decode_cursor(
         token,
         sort_field="created_at",

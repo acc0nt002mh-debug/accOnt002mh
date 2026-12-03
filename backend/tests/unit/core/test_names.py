@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import unicodedata
+
 import pytest
 
 from app.core.names import normalize_project_name, project_name_key
@@ -29,6 +31,16 @@ def test_project_comparison_key_uses_unicode_canonical_caseless_matching(
 
 def test_project_comparison_key_does_not_apply_compatibility_normalization() -> None:
     assert project_name_key("ｆｕｌｌ") != project_name_key("full")
+
+
+def test_project_comparison_key_is_nfc_after_casefold() -> None:
+    expected = unicodedata.normalize(
+        "NFC",
+        unicodedata.normalize("NFC", "Straße").casefold(),
+    )
+
+    assert project_name_key("Straße") == expected
+    assert unicodedata.is_normalized("NFC", project_name_key("Straße"))
 
 
 def test_project_name_length_uses_code_points_after_nfc() -> None:

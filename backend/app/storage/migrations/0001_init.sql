@@ -18,7 +18,7 @@ CREATE TABLE projects (
 CREATE UNIQUE INDEX ux_projects_active_name_key
     ON projects(name_key) WHERE status = 'active';
 CREATE INDEX ix_projects_status_created
-    ON projects(status, created_at DESC, id DESC);
+    ON projects(status, created_at DESC, id ASC);
 
 CREATE TABLE source_files (
     id TEXT PRIMARY KEY CHECK (length(id) = 26),

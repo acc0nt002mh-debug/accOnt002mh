@@ -108,8 +108,8 @@ class ProjectRepository:
         )
         parameters: list[str | int] = [status]
         if position is not None:
-            sql += f" AND ({column}, id) {comparison} (?, ?)"
-            parameters.extend((position.sort_value, position.last_id))
-        sql += f" ORDER BY {column} {direction}, id {direction} LIMIT ?"
+            sql += f" AND ({column} {comparison} ? OR ({column} = ? AND id > ?))"
+            parameters.extend((position.sort_value, position.sort_value, position.last_id))
+        sql += f" ORDER BY {column} {direction}, id ASC LIMIT ?"
         parameters.append(limit)
         return connection.execute(sql, parameters).fetchall()

@@ -19,8 +19,10 @@ def normalize_project_name(value: str) -> str:
 
 def project_name_key(name: str) -> str:
     normalized = normalize_project_name(name)
-    decomposed = unicodedata.normalize("NFD", normalized)
-    key = unicodedata.normalize("NFD", decomposed.casefold())
+    key = unicodedata.normalize(
+        "NFC",
+        unicodedata.normalize("NFC", normalized).casefold(),
+    )
     if not key:
         raise ValueError("Project name comparison key must not be empty.")
     return key

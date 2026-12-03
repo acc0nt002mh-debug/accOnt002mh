@@ -84,8 +84,9 @@ def test_create_normalizes_name_and_returns_zero_counts(
             "SELECT name, name_key FROM projects WHERE id = ?",
             (project.id,),
         ).fetchone()
-        assert tuple(stored) == ("é", "e\u0301")
+        assert tuple(stored) == ("é", "é")
         assert AuditService().verify_chain(connection).ok
+    assert "name_key" not in project.model_dump()
     assert _audit_rows(database)[0][1] == "project.created"
 
 
@@ -360,8 +361,55 @@ def test_project_list_cursor_walk_has_no_tie_skips_or_duplicates(
             break
         query = ProjectListQuery(limit=2, cursor=page.next_cursor)
 
-    assert seen == [project.id for project in reversed(created)]
+    assert seen == [project.id for project in created]
     assert len(set(seen)) == 5
+
+
+def test_project_list_orders_requested_direction_with_id_ascending_ties(
+    database: Database,
+    frozen_clock: Any,
+    sequential_ids: Any,
+) -> None:
+    service = _service(
+        database,
+        frozen_clock=frozen_clock,
+        id_generator=sequential_ids,
+    )
+    projects = [
+        service.create(ProjectCreate(name=f"Project {index}"), _ACTOR) for index in range(2)
+    ]
+    frozen_clock.advance(timedelta(seconds=1))
+    projects.append(service.create(ProjectCreate(name="Project 2"), _ACTOR))
+    frozen_clock.advance(timedelta(seconds=1))
+    projects.append(service.create(ProjectCreate(name="Project 3"), _ACTOR))
+
+    default_page = service.list(ProjectListQuery(limit=10))
+    ascending = service.list(
+        ProjectListQuery(
+            sort=(ProjectSort(field="created_at", direction="asc"),),
+            limit=10,
+        )
+    )
+    descending = service.list(
+        ProjectListQuery(
+            sort=(ProjectSort(field="created_at", direction="desc"),),
+            limit=10,
+        )
+    )
+
+    assert [project.id for project in default_page.items] == [
+        projects[3].id,
+        projects[2].id,
+        projects[0].id,
+        projects[1].id,
+    ]
+    assert [project.id for project in ascending.items] == [project.id for project in projects]
+    assert [project.id for project in descending.items] == [
+        projects[3].id,
+        projects[2].id,
+        projects[0].id,
+        projects[1].id,
+    ]
 
 
 def test_project_list_name_order_uses_name_key_and_d065_rejects_multiple_sort_fields(
@@ -379,7 +427,7 @@ def test_project_list_name_order_uses_name_key_and_d065_rejects_multiple_sort_fi
             limit=10,
         )
     )
-    assert [project.name for project in page.items] == ["alpha", "Éclair", "zebra"]
+    assert [project.name for project in page.items] == ["alpha", "zebra", "Éclair"]
 
     with pytest.raises(DomainError) as error:
         service.list(
@@ -408,6 +456,16 @@ def test_cursor_cannot_be_reused_for_another_status_or_order(
         service.list(
             ProjectListQuery(
                 status="archived",
+                limit=1,
+                cursor=first_page.next_cursor,
+            )
+        )
+    assert error.value.code == "CURSOR_INVALID"
+
+    with pytest.raises(DomainError) as error:
+        service.list(
+            ProjectListQuery(
+                sort=(ProjectSort(field="updated_at", direction="asc"),),
                 limit=1,
                 cursor=first_page.next_cursor,
             )

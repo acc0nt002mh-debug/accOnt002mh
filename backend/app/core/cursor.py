@@ -3,12 +3,11 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
-import json
 import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from app.core.canonical_json import canonical_bytes
+from app.core.canonical_json import canonical_bytes, loads
 from app.core.errors import DomainError
 
 SortDirection = Literal["asc", "desc"]
@@ -28,7 +27,7 @@ def order_fingerprint(sort_field: str, direction: SortDirection) -> str:
     if sort_field not in PROJECT_SORT_FIELDS or direction not in ("asc", "desc"):
         raise ValueError("Unsupported project cursor order.")
     # D-065 requires the implicit id key and its direction to be fingerprinted too.
-    description = f"{sort_field}:{direction},id:{direction}".encode("ascii")
+    description = f"{sort_field}:{direction},id:asc".encode("ascii")
     return hashlib.sha256(description).hexdigest()[:16]
 
 
@@ -59,15 +58,6 @@ def encode_cursor(
     return base64.urlsafe_b64encode(canonical_bytes(payload)).rstrip(b"=").decode("ascii")
 
 
-def _object_without_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("Duplicate JSON object key.")
-        result[key] = value
-    return result
-
-
 def decode_cursor(
     token: str,
     *,
@@ -91,10 +81,7 @@ def decode_cursor(
         )
         if base64.urlsafe_b64encode(raw).rstrip(b"=") != encoded:
             raise ValueError("Non-canonical base64url token.")
-        payload = json.loads(
-            raw.decode("utf-8"),
-            object_pairs_hook=_object_without_duplicate_keys,
-        )
+        payload = loads(raw.decode("utf-8"))
         if type(payload) is not dict or set(payload) != {"v", "k", "o", "s"}:
             raise ValueError("Unexpected cursor structure.")
         if type(payload["v"]) is not int or payload["v"] != 1:
@@ -117,5 +104,5 @@ def decode_cursor(
         if payload["s"] != f"projects:{status}":
             raise ValueError("Cursor scope does not match.")
         return CursorPosition(sort_value=values[0], last_id=values[1])
-    except (ValueError, TypeError, UnicodeDecodeError, binascii.Error, json.JSONDecodeError):
+    except (ValueError, TypeError, UnicodeDecodeError, binascii.Error):
         raise _invalid_cursor() from None
