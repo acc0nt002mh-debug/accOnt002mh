@@ -1,4 +1,13 @@
-import type { HealthResponse, SystemInfoResponse } from "./contracts";
+import type {
+  HealthResponse,
+  ProjectCreate,
+  ProjectListQuery,
+  ProjectOut,
+  ProjectPage,
+  ProjectPatch,
+  SystemInfoResponse,
+  WorkflowOut,
+} from "./contracts";
 import {
   ApiHttpError,
   ApiNetworkError,
@@ -72,4 +81,45 @@ export function getHealth(): Promise<HealthResponse> {
 
 export function getSystemInfo(): Promise<SystemInfoResponse> {
   return apiRequest<SystemInfoResponse>("/system/info");
+}
+
+export function listProjects(query: ProjectListQuery = {}): Promise<ProjectPage> {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) {
+      search.set(key, String(value));
+    }
+  }
+  const suffix = search.size > 0 ? "?" + search.toString() : "";
+  return apiRequest<ProjectPage>("/projects" + suffix);
+}
+
+export function createProject(
+  command: ProjectCreate,
+  idempotencyKey: string,
+): Promise<ProjectOut> {
+  return apiRequest<ProjectOut>("/projects", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify(command),
+  });
+}
+
+export function getProject(pid: string): Promise<ProjectOut> {
+  return apiRequest<ProjectOut>("/projects/" + encodeURIComponent(pid));
+}
+
+export function patchProject(pid: string, patch: ProjectPatch): Promise<ProjectOut> {
+  return apiRequest<ProjectOut>("/projects/" + encodeURIComponent(pid), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+}
+
+export function getProjectWorkflow(pid: string): Promise<WorkflowOut> {
+  return apiRequest<WorkflowOut>("/projects/" + encodeURIComponent(pid) + "/workflow");
 }
