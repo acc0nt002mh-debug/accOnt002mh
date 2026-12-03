@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from itertools import count
 from typing import Any
 
 import pytest
@@ -9,6 +11,34 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.storage.migrate import Migrator
+from app.storage.sqlite import Database
+from app.storage.workspace import Workspace
+
+
+class FrozenClock:
+    def __init__(self, value: datetime | None = None) -> None:
+        self.value = value or datetime(2026, 12, 3, tzinfo=UTC)
+
+    def now(self) -> datetime:
+        return self.value
+
+    def advance(self, delta: timedelta) -> None:
+        self.value += delta
+
+
+def _make_sequential_ids(start: int = 1) -> Callable[[], str]:
+    values = count(start)
+
+    def make_id() -> str:
+        return f"{next(values):026d}"
+
+    return make_id
+
+
+@pytest.fixture
+def sequential_ids() -> Callable[[], str]:
+    return _make_sequential_ids()
 
 
 def _make_settings(**overrides: Any) -> Settings:
@@ -63,3 +93,22 @@ def client_factory() -> Callable[[Settings | None], TestClient]:
         )
 
     return factory
+
+
+@pytest.fixture
+def frozen_clock() -> FrozenClock:
+    return FrozenClock()
+
+
+@pytest.fixture
+def workspace(tmp_path: Any) -> Workspace:
+    result = Workspace(tmp_path / "workspace")
+    result.ensure_layout()
+    return result
+
+
+@pytest.fixture
+def database(workspace: Workspace) -> Database:
+    database = Database(workspace.database_path)
+    Migrator(database).apply_all()
+    return database
