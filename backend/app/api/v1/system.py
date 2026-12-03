@@ -3,36 +3,18 @@ from __future__ import annotations
 import platform
 import re
 from importlib import metadata
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
 from app.api.v1.deps import get_settings
+from app.api.v1.response_docs import problem_responses, success_response
 from app.config import Settings
-from app.core.errors import Problem
 
 router = APIRouter()
 SettingsDependency = Annotated[Settings, Depends(get_settings)]
 _ROOT_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-
-
-def _problem_responses() -> dict[int | str, dict[str, Any]]:
-    definitions = {
-        403: "Origin, fetch metadata, or client-header validation failed.",
-        421: "The request host is not allowed.",
-        500: "The backend encountered an internal error.",
-    }
-    return {
-        status_code: {
-            "model": Problem,
-            "description": description,
-            "content": {
-                "application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}
-            },
-        }
-        for status_code, description in definitions.items()
-    }
 
 
 class HealthOut(BaseModel):
@@ -73,7 +55,16 @@ class SystemInfoOut(BaseModel):
 @router.get(
     "/health",
     response_model=HealthOut,
-    responses=_problem_responses(),
+    responses={
+        **problem_responses(
+            {
+                403: "Origin, fetch metadata, or client-header validation failed.",
+                421: "The request host is not allowed.",
+                500: "The backend encountered an internal error.",
+            }
+        ),
+        200: success_response("Health check succeeded."),
+    },
     openapi_extra={"x-xadb-read-only": True},
 )
 def health(settings: SettingsDependency) -> HealthOut:
@@ -83,7 +74,16 @@ def health(settings: SettingsDependency) -> HealthOut:
 @router.get(
     "/system/info",
     response_model=SystemInfoOut,
-    responses=_problem_responses(),
+    responses={
+        **problem_responses(
+            {
+                403: "Origin, fetch metadata, or client-header validation failed.",
+                421: "The request host is not allowed.",
+                500: "The backend encountered an internal error.",
+            }
+        ),
+        200: success_response("System information returned."),
+    },
     openapi_extra={"x-xadb-read-only": True},
 )
 def system_info(settings: SettingsDependency) -> SystemInfoOut:

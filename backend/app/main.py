@@ -5,7 +5,6 @@ import logging
 import socket
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from importlib import metadata
 from typing import Any
 
 import uvicorn
@@ -23,6 +22,8 @@ from app.projects.service import ProjectService
 from app.storage.migrate import Migrator
 from app.storage.sqlite import Database
 from app.storage.workspace import Workspace
+
+API_CONTRACT_VERSION = "0.2.0"
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -49,7 +50,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     app = FastAPI(
         title="X-AgenticDB API",
-        version=metadata.version("x-agenticdb-backend"),
+        version=API_CONTRACT_VERSION,
         docs_url="/docs" if settings.env == "dev" else None,
         redoc_url="/redoc" if settings.env == "dev" else None,
         openapi_url="/openapi.json" if settings.env == "dev" else None,
