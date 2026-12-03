@@ -72,6 +72,31 @@ describe("application routes", () => {
     expect(screen.getByText(/currently loaded on this page/)).toBeInTheDocument();
   });
 
+  it("contains a long continuous search and safely renders its no-match description", async () => {
+    const alpha = makeProjectResponse({ id: PROJECT_ALPHA_ID, name: "Alpha Studio" });
+    renderRoute("/", projectRoutes([alpha]));
+    const user = userEvent.setup();
+    const search = await screen.findByRole("searchbox", { name: "Search sessions" });
+    const sidebar = screen.getByRole("complementary", { name: "Sessions sidebar" });
+    const initialSidebarWidth = sidebar.style.getPropertyValue("--sidebar-width");
+    const longQuery = "x".repeat(600);
+
+    await user.click(search);
+    await user.paste(longQuery);
+
+    const description = await screen.findByText(
+      `No loaded active sessions match “${longQuery}”. Clear your search or try a different name.`,
+    );
+    expect(search).toHaveValue(longQuery);
+    expect(sidebar.style.getPropertyValue("--sidebar-width")).toBe(initialSidebarWidth);
+    expect(description.parentElement).toHaveClass("empty-state");
+    expect(screen.queryByRole("link", { name: "Alpha Studio" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear session search" }));
+    expect(search).toHaveValue("");
+    expect(screen.getByRole("link", { name: "Alpha Studio" })).toBeInTheDocument();
+  });
+
   it("navigates from Sessions to Home and focuses the creation field", async () => {
     const { router } = renderRoute(`/p/${PROJECT_ALPHA_ID}`, projectRoutes());
     const user = userEvent.setup();
@@ -91,11 +116,17 @@ describe("application routes", () => {
 
     expect(await screen.findByRole("heading", { name: "Sessions" })).toBeInTheDocument();
     expect(screen.getByRole("complementary", { name: "Sessions sidebar" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Close sidebar" }));
+    const closeSidebar = screen.getByRole("button", { name: "Close sidebar" });
+    const sessionsActivity = screen.getByRole("button", { name: "Sessions" });
+    expect(closeSidebar).toHaveAttribute("title", "Close sidebar");
+    sessionsActivity.focus();
+    await user.tab();
+    expect(closeSidebar).toHaveFocus();
+    await user.keyboard("{Enter}");
     expect(screen.queryByRole("complementary", { name: "Sessions sidebar" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sessions" })).toHaveAttribute("aria-expanded", "false");
+    expect(sessionsActivity).toHaveAttribute("aria-expanded", "false");
 
-    await user.click(screen.getByRole("button", { name: "Sessions" }));
+    await user.click(sessionsActivity);
     expect(screen.getByRole("complementary", { name: "Sessions sidebar" })).toBeInTheDocument();
   });
 

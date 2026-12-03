@@ -28,8 +28,7 @@ export function Sidebar({ projectQuery }: { projectQuery: UseQueryResult<Project
           type="button"
         >
           <svg aria-hidden="true" focusable="false" viewBox="0 0 20 20">
-            <path d="m13 4-7 6 7 6" />
-            <path d="M18 3v14" />
+            <path d="m12.5 4.5-6 5.5 6 5.5" />
           </svg>
         </button>
       </header>
