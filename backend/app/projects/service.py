@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 from collections.abc import Callable
 from contextlib import AbstractContextManager
@@ -29,6 +30,8 @@ from app.projects.workflow import (
     WorkflowAggregator,
     ZeroProjectCountsProvider,
 )
+
+_LOGGER = logging.getLogger("xagenticdb")
 
 
 class UnitOfWorkProvider(Protocol):
@@ -66,6 +69,7 @@ def _sqlite_domain_error(error: sqlite3.Error) -> DomainError | None:
             retryable=True,
         )
     if primary_code == sqlite3.SQLITE_LOCKED:
+        _LOGGER.error("SQLite returned SQLITE_LOCKED (error code=%s).", code)
         return DomainError(
             "INTERNAL_ERROR",
             "The backend encountered an internal error.",
