@@ -390,6 +390,8 @@ def test_database_guard_rejects_adversarial_audit_mutations_without_row_changes(
             "upsert_seq",
         ):
             seq = 1
+            if attack in ("replace_seq", "replace_into"):
+                prev_hash = "0" * 64
         if attack in (
             "replace_id",
             "duplicate_id",
