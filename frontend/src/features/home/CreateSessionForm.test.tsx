@@ -54,6 +54,71 @@ function createdResponse(id = PROJECT_ALPHA_ID) {
 }
 
 describe("CreateSessionForm idempotency", () => {
+  it("keeps the name field, error, and submit action in a responsive vertical form flow", () => {
+    const { fetchMock } = createFetchMock([]);
+    renderForm(fetchMock);
+
+    const name = screen.getByRole("textbox", { name: "Session name" });
+    const submit = screen.getByRole("button", { name: "Create session" });
+    const form = submit.closest("form");
+
+    expect(form).toHaveClass("create-session-form");
+    expect(form?.firstElementChild).toContainElement(name);
+    expect(form?.lastElementChild).toBe(submit);
+  });
+
+  it("disables the form controls while creation is pending", async () => {
+    let resolveResponse: (response: Response) => void = () => undefined;
+    const pendingResponse = new Promise<Response>((resolve) => {
+      resolveResponse = resolve;
+    });
+    const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) => pendingResponse);
+    renderForm(fetchMock);
+    const user = userEvent.setup();
+    const name = screen.getByRole("textbox", { name: "Session name" });
+    const submit = screen.getByRole("button", { name: "Create session" });
+
+    await user.type(name, "Pending session");
+    await user.click(submit);
+
+    expect(name).toBeDisabled();
+    expect(submit).toBeDisabled();
+    resolveResponse(createdResponse());
+    expect(await screen.findByRole("heading", { name: "Project created" })).toBeInTheDocument();
+  });
+
+  it("associates an active-name conflict with the session name field", async () => {
+    const { fetchMock } = createFetchMock([
+      new Response(
+        JSON.stringify({
+          type: "urn:xadb:error:PROJECT_NAME_TAKEN",
+          title: "Project name is taken",
+          status: 409,
+          code: "PROJECT_NAME_TAKEN",
+          detail: "An active Project already uses this name.",
+          instance: "/api/v1/projects",
+          request_id: "01JTESTREQUEST0000000000000",
+          retryable: false,
+        }),
+        { status: 409, headers: { "content-type": "application/problem+json" } },
+      ),
+    ]);
+    renderForm(fetchMock);
+    const user = userEvent.setup();
+    const name = screen.getByRole("textbox", { name: "Session name" });
+    const form = screen.getByRole("button", { name: "Create session" }).closest("form");
+
+    await user.type(name, "Already active");
+    await user.click(screen.getByRole("button", { name: "Create session" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "An active Project already uses this name.",
+    );
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAttribute("aria-describedby", "session-name-error");
+    expect(form?.lastElementChild).toHaveTextContent("Create session");
+  });
+
   it("reuses one key when retrying the same failed creation operation", async () => {
     const firstKey = "11111111-1111-4111-8111-111111111111";
     const uuid = vi.spyOn(window.crypto, "randomUUID").mockReturnValue(firstKey);

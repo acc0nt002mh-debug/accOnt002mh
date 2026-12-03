@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -48,6 +48,76 @@ describe("application routes", () => {
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Start your first session" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Session name" })).toBeInTheDocument();
+  });
+
+  it("filters loaded active sessions case-insensitively, clears the filter, and shows no matches", async () => {
+    const alpha = makeProjectResponse({ id: PROJECT_ALPHA_ID, name: "Alpha Studio" });
+    const beta = makeProjectResponse({ id: PROJECT_BETA_ID, name: "Beta Lab" });
+    renderRoute("/", projectRoutes([alpha, beta]));
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("link", { name: "Alpha Studio" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Beta Lab" })).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Search sessions" });
+    expect(search).toHaveAttribute("placeholder", "Search loaded sessions");
+    await user.type(search, "aLPHa");
+
+    expect(screen.getByRole("link", { name: "Alpha Studio" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Beta Lab" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear session search" }));
+    expect(screen.getByRole("link", { name: "Beta Lab" })).toBeInTheDocument();
+
+    await user.type(search, "not loaded");
+    expect(await screen.findByRole("heading", { name: "No matching sessions" })).toBeInTheDocument();
+    expect(screen.getByText(/currently loaded on this page/)).toBeInTheDocument();
+  });
+
+  it("navigates from Sessions to Home and focuses the creation field", async () => {
+    const { router } = renderRoute(`/p/${PROJECT_ALPHA_ID}`, projectRoutes());
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { name: "Alpha" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Create session" }));
+    const name = await screen.findByRole("textbox", { name: "Session name" });
+
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.state).toBeNull();
+  });
+
+  it("closes and reopens the Sessions sidebar from the Activity Bar", async () => {
+    renderRoute("/", projectRoutes([]));
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { name: "Sessions" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Sessions sidebar" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close sidebar" }));
+    expect(screen.queryByRole("complementary", { name: "Sessions sidebar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sessions" })).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(screen.getByRole("button", { name: "Sessions" }));
+    expect(screen.getByRole("complementary", { name: "Sessions sidebar" })).toBeInTheDocument();
+  });
+
+  it("closes and reopens the Workflow sidebar without bypassing availability gating", async () => {
+    const { fetchMock } = renderRoute(
+      `/p/${PROJECT_ALPHA_ID}`,
+      projectRoutes(),
+      { sidebarWidth: 280, sidebarCollapsed: false, activityId: "workflow" },
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("list", { name: "Project workflow stages" })).toBeInTheDocument();
+    const workflowButton = screen.getByRole("button", { name: "Workflow" });
+    expect(workflowButton).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Close sidebar" }));
+    expect(screen.queryByRole("complementary", { name: "Workflow sidebar" })).not.toBeInTheDocument();
+    expect(workflowButton).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(workflowButton);
+    expect(await screen.findByRole("complementary", { name: "Workflow sidebar" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Project workflow stages" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes(`/projects/${PROJECT_ALPHA_ID}/workflow`))).toHaveLength(1);
   });
 
   it("uses Next page for URL-backed archived pagination and supports browser Back and Forward", async () => {

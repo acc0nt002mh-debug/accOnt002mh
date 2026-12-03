@@ -200,15 +200,43 @@ input:focus-visible,
   padding: var(--space-4);
 }
 
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.sidebar-header h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.sidebar-close-button {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+}
+
+.sidebar-close-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
 .sidebar-view {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-}
-
-.sidebar-view > h2 {
-  margin: 0;
-  font-size: 1rem;
 }
 
 .sidebar-resize-handle {
@@ -425,6 +453,63 @@ input:focus-visible,
 
 .field__error {
   color: var(--color-danger);
+}
+
+.create-session-form {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.create-session-form .field,
+.create-session-form .field__input {
+  min-width: 0;
+}
+
+.create-session-form > .field__error {
+  margin: 0;
+}
+
+.create-session-form > .button {
+  justify-self: start;
+}
+
+.sessions-view__controls {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.session-search {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+.session-search__input-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.session-search__input-row .field__input {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.session-search__clear {
+  flex: 0 0 auto;
+  padding-inline: var(--space-3);
+}
+
+.session-search__help {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.sidebar-create-session {
+  width: 100%;
 }
 
 .button,

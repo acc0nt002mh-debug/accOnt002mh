@@ -14,8 +14,7 @@ export function WorkflowView({ projectQuery }: { projectQuery: UseQueryResult<Pr
 
   if (!activeSessionId) {
     return (
-      <section aria-labelledby="workflow-view-title" className="sidebar-view">
-        <h2 id="workflow-view-title">Workflow</h2>
+      <section aria-labelledby="sidebar-view-title" className="sidebar-view">
         <EmptyState title="Select a session" description="Choose a session to view its workflow." />
       </section>
     );
@@ -23,8 +22,7 @@ export function WorkflowView({ projectQuery }: { projectQuery: UseQueryResult<Pr
 
   if (projectQuery.isPending) {
     return (
-      <section aria-labelledby="workflow-view-title" className="sidebar-view">
-        <h2 id="workflow-view-title">Workflow</h2>
+      <section aria-labelledby="sidebar-view-title" className="sidebar-view">
         <p className="query-loading" role="status">Loading Project...</p>
       </section>
     );
@@ -33,16 +31,14 @@ export function WorkflowView({ projectQuery }: { projectQuery: UseQueryResult<Pr
   if (projectQuery.isError) {
     if (projectQuery.error instanceof ApiProblemError && projectQuery.error.code === "PROJECT_NOT_FOUND") {
       return (
-        <section aria-labelledby="workflow-view-title" className="sidebar-view">
-          <h2 id="workflow-view-title">Workflow</h2>
+        <section aria-labelledby="sidebar-view-title" className="sidebar-view">
           <EmptyState title="Project not found" description="The requested Project is unavailable." />
         </section>
       );
     }
 
     return (
-      <section aria-labelledby="workflow-view-title" className="sidebar-view">
-        <h2 id="workflow-view-title">Workflow</h2>
+      <section aria-labelledby="sidebar-view-title" className="sidebar-view">
         <ErrorPanel title="Project unavailable" message={getApiErrorMessage(projectQuery.error)} />
       </section>
     );
@@ -58,8 +54,7 @@ export function WorkflowView({ projectQuery }: { projectQuery: UseQueryResult<Pr
   }
 
   return (
-    <section aria-labelledby="workflow-view-title" className="sidebar-view">
-      <h2 id="workflow-view-title">Workflow</h2>
+    <section aria-labelledby="sidebar-view-title" className="sidebar-view">
       <QueryBoundary query={workflow} loadingLabel="Loading workflow..." errorTitle="Workflow unavailable">
         {(data) => <WorkflowStepper workflow={data} />}
       </QueryBoundary>
