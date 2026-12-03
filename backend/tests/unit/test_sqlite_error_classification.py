@@ -12,7 +12,7 @@ from app.projects.service import _sqlite_domain_error
 
 def _error_with_code(code: int, message: str) -> sqlite3.OperationalError:
     error = sqlite3.OperationalError(message)
-    setattr(error, "sqlite_errorcode", code)
+    error.sqlite_errorcode = code
     return error
 
 

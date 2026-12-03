@@ -5,7 +5,7 @@ import binascii
 import hashlib
 import re
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal
 
 from app.core.canonical_json import canonical_bytes, loads
 from app.core.errors import DomainError
