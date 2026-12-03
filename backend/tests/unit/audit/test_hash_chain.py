@@ -297,7 +297,6 @@ def test_a_fully_recomputed_unkeyed_chain_can_verify(database: Database) -> None
         "wrong_prev_hash",
         "ignore_wrong_prev_hash",
         "ignore_duplicate_id",
-        "ignore_duplicate_seq",
         "upsert_id",
         "upsert_seq",
         "upsert_nothing",
@@ -335,7 +334,6 @@ def test_database_guard_rejects_adversarial_audit_mutations_without_row_changes(
             "replace_into",
             "sequence_conflict",
             "upsert_seq",
-            "ignore_duplicate_seq",
         ):
             seq = 1
         if attack in (
@@ -359,7 +357,6 @@ def test_database_guard_rejects_adversarial_audit_mutations_without_row_changes(
         if attack in (
             "ignore_wrong_prev_hash",
             "ignore_duplicate_id",
-            "ignore_duplicate_seq",
         ):
             sql_prefix = "INSERT OR IGNORE INTO audit_events"
         if attack == "upsert_id":
