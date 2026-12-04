@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.paths import ImportPathNotAllowedError, resolve_allowed
+from app.core.paths import ImportPathNotAllowedError
 from app.ingestion.import_path import resolve_import_source
 from app.ingestion.models import ImportPathIn
 
@@ -20,26 +20,27 @@ def test_path_import_resolver_requires_configured_root_and_relative_regular_file
     source = root / "nested" / "data.csv"
     source.write_bytes(b"a,b\n1,2\n")
 
-    assert (
-        resolve_import_source(
-            ImportPathIn(root_id="samples", relative_path="nested/data.csv"),
-            {"samples": root},
-            max_bytes=100,
-        )
-        == source.resolve()
-    )
+    with resolve_import_source(
+        ImportPathIn(root_id="samples", relative_path="nested/data.csv"),
+        {"samples": root},
+        max_bytes=100,
+    ) as opened:
+        assert opened.size_bytes == len(b"a,b\n1,2\n")
+        assert opened.stream.read() == b"a,b\n1,2\n"
     with pytest.raises(ImportPathNotAllowedError):
-        resolve_import_source(
+        with resolve_import_source(
             ImportPathIn(root_id="outside", relative_path="nested/data.csv"),
             {"samples": root},
             max_bytes=100,
-        )
+        ):
+            pytest.fail("An unknown root must not yield a file handle.")
     with pytest.raises(ImportPathNotAllowedError):
-        resolve_import_source(
+        with resolve_import_source(
             ImportPathIn(root_id="samples", relative_path="../secret.csv"),
             {"samples": root},
             max_bytes=100,
-        )
+        ):
+            pytest.fail("A traversal path must not yield a file handle.")
 
 
 def test_resolver_rejects_junction_escape_and_leaves_external_file_untouched(
@@ -74,7 +75,12 @@ def test_resolver_rejects_junction_escape_and_leaves_external_file_untouched(
 
     try:
         with pytest.raises(ImportPathNotAllowedError):
-            resolve_allowed("samples", "linked/private.csv", {"samples": root})
+            with resolve_import_source(
+                ImportPathIn(root_id="samples", relative_path="linked/private.csv"),
+                {"samples": root},
+                max_bytes=100,
+            ):
+                pytest.fail("A reparse-point escape must not yield a file handle.")
         assert external.read_bytes() == b"private source"
     finally:
         if os.name == "nt" and not link.is_symlink():

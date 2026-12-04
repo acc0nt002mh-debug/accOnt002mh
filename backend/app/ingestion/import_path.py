@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import AbstractContextManager
 from os import PathLike
-from pathlib import Path
 
-from app.core.paths import resolve_allowed
+from app.core.paths import OpenedAllowedFile, open_allowed_file
 from app.ingestion.models import ImportPathIn
 
 
@@ -13,8 +13,8 @@ def resolve_import_source(
     roots: Mapping[str, str | PathLike[str]],
     *,
     max_bytes: int,
-) -> Path:
-    return resolve_allowed(
+) -> AbstractContextManager[OpenedAllowedFile]:
+    return open_allowed_file(
         command.root_id,
         command.relative_path,
         roots,

@@ -38,9 +38,11 @@ def test_duplicate_content_reuses_original_path_without_rewriting_existing_sourc
             ).fetchall()
         assert len(rows) == 2
         assert rows[0]["stored_rel_path"] == rows[1]["stored_rel_path"]
+        assert not app.state.workspace.staging_dir(project.id, second.id).exists()
         originals = [
             item
             for item in (app.state.workspace.project_dir(project.id) / "originals").rglob("*")
             if item.is_file()
         ]
         assert originals == [original_path]
+        assert original_path.read_bytes() == body

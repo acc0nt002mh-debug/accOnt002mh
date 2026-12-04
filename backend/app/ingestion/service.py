@@ -4,8 +4,8 @@ import errno
 import json
 import logging
 import os
-import shutil
 import sqlite3
+import stat
 import tempfile
 import threading
 from collections.abc import Callable, Iterator, Mapping
@@ -65,6 +65,8 @@ from app.storage.workspace import Workspace
 _LOGGER = logging.getLogger("xagenticdb")
 _COMPLETE_FILE = "complete.json"
 _MAX_MANIFEST_BYTES = 64 * 1024
+_WINDOWS_FILE_ATTRIBUTE_DIRECTORY = 0x10
+_WINDOWS_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
 
 class IdempotencyContext(BaseModel):
@@ -179,6 +181,128 @@ def _failure_code(error: Exception) -> str:
     return candidate if candidate.replace("_", "").isalnum() else "IO_ERROR"
 
 
+def _is_reparse_point(metadata: os.stat_result) -> bool:
+    return stat.S_ISLNK(metadata.st_mode) or bool(
+        getattr(metadata, "st_file_attributes", 0) & _WINDOWS_FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
+def _remove_staging_entry(path: Path, staging_root: Path) -> None:
+    absolute_path = Path(os.path.abspath(path))
+    absolute_root = Path(os.path.abspath(staging_root))
+    if not absolute_path.is_relative_to(absolute_root):
+        raise OSError("Refusing to clean a path outside the source staging directory.")
+    try:
+        metadata = os.lstat(path)
+    except FileNotFoundError:
+        return
+
+    if _is_reparse_point(metadata):
+        attributes = getattr(metadata, "st_file_attributes", 0)
+        if stat.S_ISDIR(metadata.st_mode) or attributes & _WINDOWS_FILE_ATTRIBUTE_DIRECTORY:
+            os.rmdir(path)
+        else:
+            os.unlink(path)
+        return
+
+    if stat.S_ISDIR(metadata.st_mode):
+        with os.scandir(path) as entries:
+            names = [entry.name for entry in entries]
+        for name in names:
+            _remove_staging_entry(path / name, staging_root)
+        if os.name == "nt":
+            os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+        else:
+            os.chmod(
+                path,
+                stat.S_IMODE(metadata.st_mode) | stat.S_IWUSR | stat.S_IXUSR,
+                follow_symlinks=False,
+            )
+        os.rmdir(path)
+        return
+
+    if os.name == "nt":
+        os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+    os.unlink(path)
+
+
+def _open_posix_directory(path: Path) -> int:
+    nofollow_flag = getattr(os, "O_NOFOLLOW", None)
+    directory_flag = getattr(os, "O_DIRECTORY", None)
+    if (
+        not isinstance(nofollow_flag, int)
+        or not isinstance(directory_flag, int)
+        or os.open not in os.supports_dir_fd
+    ):
+        raise OSError("Safe source staging cleanup is unavailable on this system.")
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | nofollow_flag | directory_flag
+    if not path.is_absolute() or not path.anchor:
+        raise OSError("The source staging parent is not an absolute directory.")
+    descriptor = os.open(path.anchor, flags)
+    try:
+        for component in path.parts[1:]:
+            child_descriptor = os.open(component, flags, dir_fd=descriptor)
+            metadata = os.fstat(child_descriptor)
+            if not stat.S_ISDIR(metadata.st_mode):
+                os.close(child_descriptor)
+                raise OSError("The source staging parent is not a directory.")
+            os.close(descriptor)
+            descriptor = child_descriptor
+        result = descriptor
+        descriptor = -1
+        return result
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+
+
+def _remove_staging_entry_at(parent_descriptor: int, name: str) -> None:
+    metadata = os.stat(name, dir_fd=parent_descriptor, follow_symlinks=False)
+    if stat.S_ISLNK(metadata.st_mode):
+        os.unlink(name, dir_fd=parent_descriptor)
+        return
+    if not stat.S_ISDIR(metadata.st_mode):
+        os.unlink(name, dir_fd=parent_descriptor)
+        return
+
+    nofollow_flag = getattr(os, "O_NOFOLLOW", None)
+    directory_flag = getattr(os, "O_DIRECTORY", None)
+    if not isinstance(nofollow_flag, int) or not isinstance(directory_flag, int):
+        raise OSError("Safe source staging cleanup is unavailable on this system.")
+    descriptor = os.open(
+        name,
+        os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | nofollow_flag | directory_flag,
+        dir_fd=parent_descriptor,
+    )
+    try:
+        opened = os.fstat(descriptor)
+        if (opened.st_dev, opened.st_ino) != (metadata.st_dev, metadata.st_ino):
+            raise OSError("The source staging entry changed during cleanup.")
+        with os.scandir(descriptor) as entries:
+            child_names = [entry.name for entry in entries]
+        for child_name in child_names:
+            _remove_staging_entry_at(descriptor, child_name)
+        fchmod = getattr(os, "fchmod", None)
+        if not callable(fchmod):
+            raise OSError("Safe source staging cleanup is unavailable on this system.")
+        fchmod(descriptor, stat.S_IMODE(opened.st_mode) | stat.S_IWUSR | stat.S_IXUSR)
+    finally:
+        os.close(descriptor)
+    os.rmdir(name, dir_fd=parent_descriptor)
+
+
+def _staging_parent_is_safe(path: Path) -> bool:
+    chain = list(reversed((path, *path.parents)))
+    for directory in chain:
+        try:
+            metadata = os.lstat(directory)
+        except FileNotFoundError:
+            return False
+        if _is_reparse_point(metadata) or not stat.S_ISDIR(metadata.st_mode):
+            raise OSError("Refusing to clean staging through a symlink or reparse point.")
+    return True
+
+
 class SourceService:
     def __init__(
         self,
@@ -279,12 +403,24 @@ class SourceService:
         idempotency: IdempotencyContext | None,
     ) -> ImportPathResult:
         self._require_project_active(project_id)
+        original_name = sanitise_filename(
+            command.relative_path.replace("\\", "/").rsplit("/", 1)[-1]
+        )
         try:
-            source_path = resolve_import_source(
+            with resolve_import_source(
                 command,
                 self.settings.import_roots,
                 max_bytes=self.settings.sync_import_max_bytes,
-            )
+            ) as opened:
+                result = self._receive(
+                    project_id,
+                    opened.stream,
+                    original_name,
+                    "local_path",
+                    max_bytes=self.settings.sync_import_max_bytes,
+                    actor=actor,
+                    idempotency=idempotency,
+                )
         except ImportFileTooLargeError:
             raise DomainError(
                 "PAYLOAD_TOO_LARGE",
@@ -304,21 +440,6 @@ class SourceService:
                 "The requested import path is not allowed.",
                 status_code=403,
             ) from None
-
-        original_name = sanitise_filename(
-            command.relative_path.replace("\\", "/").rsplit("/", 1)[-1]
-        )
-        try:
-            with source_path.open("rb") as source:
-                result = self._receive(
-                    project_id,
-                    source,
-                    original_name,
-                    "local_path",
-                    max_bytes=self.settings.sync_import_max_bytes,
-                    actor=actor,
-                    idempotency=idempotency,
-                )
         except FileNotFoundError:
             raise DomainError(
                 "FILE_NOT_FOUND",
@@ -699,17 +820,42 @@ class SourceService:
                 "Could not mark source failed (source_id=%s, code=%s).", source_id, code
             )
 
-    def _cleanup_staging(self, project_id: str, source_id: str) -> None:
+    def _cleanup_staging(self, project_id: str, source_id: str) -> bool:
+        stage_dir: Path | None = None
         try:
             stage_dir = self.workspace.staging_dir(project_id, source_id)
-            if stage_dir.exists():
-                shutil.rmtree(stage_dir)
+            if os.name == "posix":
                 try:
-                    stage_dir.parent.rmdir()
-                except OSError:
-                    pass
-        except OSError:
+                    parent_descriptor = _open_posix_directory(stage_dir.parent)
+                except FileNotFoundError:
+                    if not os.path.lexists(stage_dir):
+                        return True
+                    raise
+                try:
+                    try:
+                        _remove_staging_entry_at(parent_descriptor, stage_dir.name)
+                    except FileNotFoundError:
+                        return True
+                    try:
+                        os.stat(stage_dir.name, dir_fd=parent_descriptor, follow_symlinks=False)
+                    except FileNotFoundError:
+                        return True
+                    raise OSError("Source staging artifacts remain after cleanup.")
+                finally:
+                    os.close(parent_descriptor)
+            if not _staging_parent_is_safe(stage_dir.parent):
+                return True
+            if not os.path.lexists(stage_dir):
+                return True
+            _remove_staging_entry(stage_dir, stage_dir)
+            if os.path.lexists(stage_dir):
+                raise OSError("Source staging artifacts remain after cleanup.")
+            return True
+        except Exception:
             _LOGGER.exception("Could not clean source staging (source_id=%s).", source_id)
+            if stage_dir is not None and os.path.lexists(stage_dir):
+                _LOGGER.error("Source staging artifacts remain (source_id=%s).", source_id)
+            return False
 
     def _resolve_final_path(self, manifest: _CompletedSource) -> Path:
         try:

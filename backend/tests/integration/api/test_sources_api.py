@@ -2,19 +2,25 @@ from __future__ import annotations
 
 import errno
 import json
+import os
+import subprocess
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.core import paths as paths_module
 from app.core.actors import Actor
 from app.core.clock import utc_timestamp
+from app.core.errors import DomainError
 from app.core.ids import new_ulid
+from app.ingestion import service as service_module
 from app.ingestion.models import ImportPathIn
 from app.ingestion.service import IdempotencyContext
 from app.main import create_app
@@ -369,6 +375,160 @@ def test_import_path_rejects_traversal_without_exposing_configured_paths(
     assert response.status_code == 403
     assert response.json()["code"] == "PATH_NOT_ALLOWED"
     assert secret_path not in response.text
+
+
+def _create_directory_link(link: Path, target: Path) -> bool:
+    if os.name != "nt":
+        try:
+            link.symlink_to(target, target_is_directory=True)
+            return True
+        except OSError:
+            return False
+    escaped_link = str(link).replace("'", "''")
+    escaped_target = str(target).replace("'", "''")
+    command = (
+        f"New-Item -ItemType Junction -Path '{escaped_link}' -Target '{escaped_target}' | Out-Null"
+    )
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
+        capture_output=True,
+        check=False,
+    )
+    return result.returncode == 0 and link.exists()
+
+
+def test_path_import_streams_the_exact_securely_opened_handle(
+    source_context: tuple[FastAPI, TestClient, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app, _client, import_root = source_context
+    project_id = app.state.project_service.create(ProjectCreate(name="Opened handle"), Actor()).id
+    (import_root / "handle.csv").write_bytes(b"id\nopened\n")
+    opened_descriptors: list[int] = []
+    real_resolver = service_module.resolve_import_source
+    real_copy = service_module.copy_stream_to_staging
+
+    @contextmanager
+    def capture_opened_handle(command: ImportPathIn, roots: Any, *, max_bytes: int):
+        with real_resolver(command, roots, max_bytes=max_bytes) as opened:
+            opened_descriptors.append(opened.stream.fileno())
+            yield opened
+
+    def assert_same_handle(source: BinaryIO, destination: Path, *, max_bytes: int):
+        assert opened_descriptors
+        assert source.fileno() == opened_descriptors[-1]
+        return real_copy(source, destination, max_bytes=max_bytes)
+
+    monkeypatch.setattr(service_module, "resolve_import_source", capture_opened_handle)
+    monkeypatch.setattr(service_module, "copy_stream_to_staging", assert_same_handle)
+    result = app.state.source_service.import_from_path(
+        project_id,
+        ImportPathIn(root_id="samples", relative_path="handle.csv"),
+        Actor(),
+    )
+
+    assert result.source is not None and result.source.status == "stored"
+    assert len(opened_descriptors) == 1
+
+
+def test_path_import_race_never_reads_from_replaced_outside_path(
+    source_context: tuple[FastAPI, TestClient, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app, _client, import_root = source_context
+    project_id = app.state.project_service.create(ProjectCreate(name="Path race"), Actor()).id
+    nested = import_root / "nested"
+    nested.mkdir()
+    (nested / "data.csv").write_bytes(b"id\ninside\n")
+    outside = import_root.parent / "outside"
+    outside.mkdir()
+    external = outside / "data.csv"
+    external.write_bytes(b"id\nsecret\n")
+    backup = import_root / "nested-original"
+    real_open = paths_module.os.open
+    replaced = False
+
+    def replace_path_before_open(
+        path: str | os.PathLike[str],
+        flags: int,
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> int:
+        nonlocal replaced
+        if not replaced:
+            is_target_open = (
+                os.name == "nt"
+                and os.path.normcase(os.path.abspath(os.fspath(path)))
+                == os.path.normcase(os.path.abspath(str(nested / "data.csv")))
+            ) or (os.name != "nt" and dir_fd is not None and os.fspath(path) == "data.csv")
+            if is_target_open:
+                os.rename(nested, backup)
+                if not _create_directory_link(nested, outside):
+                    os.rename(backup, nested)
+                    pytest.skip("The environment cannot create a directory symlink or junction.")
+                replaced = True
+        if dir_fd is None:
+            return real_open(path, flags, mode)
+        return real_open(path, flags, mode, dir_fd=dir_fd)
+
+    monkeypatch.setattr(paths_module.os, "open", replace_path_before_open)
+    try:
+        result = app.state.source_service.import_from_path(
+            project_id,
+            ImportPathIn(root_id="samples", relative_path="nested/data.csv"),
+            Actor(),
+        )
+        if os.name == "nt":
+            pytest.fail("The opened Windows handle escaped the configured import root.")
+        assert result.source is not None
+        with app.state.database.connection() as connection:
+            row = app.state.source_service.repository.get(connection, result.source.id)
+            assert row is not None
+            stored = app.state.workspace.resolve_relative(row["stored_rel_path"])
+        assert stored.read_bytes() == b"id\ninside\n"
+        assert stored.read_bytes() != external.read_bytes()
+        assert replaced
+    except DomainError as error:
+        if os.name != "nt":
+            raise
+        assert error.code == "PATH_NOT_ALLOWED"
+        assert external.read_bytes() == b"id\nsecret\n"
+        assert _table_count(app, "source_files") == 0
+        assert replaced
+    finally:
+        if replaced and (nested.is_symlink() or (os.name == "nt" and nested.exists())):
+            if os.name == "nt" and not nested.is_symlink():
+                os.rmdir(nested)
+            else:
+                nested.unlink(missing_ok=True)
+        if replaced and backup.exists():
+            os.rename(backup, nested)
+
+
+def test_path_import_enforces_stream_limit_if_open_file_grows(
+    source_context: tuple[FastAPI, TestClient, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app, client, import_root = source_context
+    project_id = _create_project(client)
+    source = import_root / "growing.csv"
+    source.write_bytes(b"a,b\n")
+    app.state.source_service.settings.sync_import_max_bytes = 8
+    real_copy = service_module.copy_stream_to_staging
+
+    def grow_then_copy(stream: BinaryIO, destination: Path, *, max_bytes: int):
+        with source.open("ab") as writer:
+            writer.write(b"123456")
+        return real_copy(stream, destination, max_bytes=max_bytes)
+
+    monkeypatch.setattr(service_module, "copy_stream_to_staging", grow_then_copy)
+    response = client.post(
+        f"/api/v1/projects/{project_id}/sources/import-path",
+        headers=WRITE_HEADERS,
+        json={"root_id": "samples", "relative_path": "growing.csv"},
+    )
+
+    assert response.status_code == 413
+    assert response.json()["code"] == "PAYLOAD_TOO_LARGE"
+    assert str(import_root) not in response.text
 
 
 def test_archived_project_rejects_upload_and_path_import(

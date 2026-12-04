@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import ntpath
 import os
 import re
 import stat
+import sys
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
+from typing import BinaryIO
 
 _WINDOWS_INVALID = frozenset('<>:"/\\|?*')
 _WINDOWS_RESERVED = frozenset(
@@ -29,6 +34,12 @@ class ImportFileNotFoundError(FileNotFoundError):
 
 class ImportFileTooLargeError(ValueError):
     pass
+
+
+@dataclass(frozen=True, slots=True)
+class OpenedAllowedFile:
+    stream: BinaryIO
+    size_bytes: int
 
 
 def _path_text(value: str | os.PathLike[str]) -> str:
@@ -64,6 +75,217 @@ def safe_join(root: str | os.PathLike[str], *parts: str | os.PathLike[str]) -> P
     if not resolved.is_relative_to(root_path):
         raise UnsafePathError("The path must remain inside its root.")
     return resolved
+
+
+def _validated_import_path(
+    root_id: str,
+    relative_path: str,
+    roots: Mapping[str, str | os.PathLike[str]],
+    max_bytes: int | None,
+) -> tuple[Path, tuple[str, ...]]:
+    if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
+        raise ValueError("max_bytes must be a non-negative integer.")
+    if root_id not in roots:
+        raise ImportPathNotAllowedError("The configured import root is not available.")
+    try:
+        parts = _relative_parts(_path_text(relative_path))
+        root = Path(roots[root_id]).expanduser().resolve(strict=True)
+    except (OSError, RuntimeError, UnsafePathError, TypeError, ValueError) as exc:
+        raise ImportPathNotAllowedError("The import path is not allowed.") from exc
+    if not root.is_dir():
+        raise ImportPathNotAllowedError("The configured import root is not a directory.")
+    return root, parts
+
+
+def _is_path_beneath(root: Path, candidate: Path) -> bool:
+    try:
+        return os.path.commonpath((str(root), str(candidate))) == str(root)
+    except ValueError:
+        return False
+
+
+def _posix_handle_path(descriptor: int) -> Path:
+    if sys.platform.startswith("linux"):
+        try:
+            value = os.readlink(f"/proc/self/fd/{descriptor}")
+        except OSError as exc:
+            raise ImportPathNotAllowedError(
+                "Secure local import is unavailable on this system."
+            ) from exc
+        if value.endswith(" (deleted)"):
+            raise ImportPathNotAllowedError("The opened import file is no longer in its root.")
+        return Path(value)
+    if sys.platform == "darwin":
+        import fcntl
+
+        try:
+            value = fcntl.fcntl(descriptor, 50, b"\0" * 4096)
+        except OSError as exc:
+            raise ImportPathNotAllowedError(
+                "Secure local import is unavailable on this system."
+            ) from exc
+        return Path(value.split(b"\0", 1)[0].decode("utf-8"))
+    raise ImportPathNotAllowedError("Secure local import is unavailable on this system.")
+
+
+def _open_posix_allowed_file(
+    root: Path,
+    parts: tuple[str, ...],
+    max_bytes: int | None,
+) -> tuple[int, int]:
+    nofollow_flag = getattr(os, "O_NOFOLLOW", None)
+    directory_flag = getattr(os, "O_DIRECTORY", None)
+    if (
+        not isinstance(nofollow_flag, int)
+        or not isinstance(directory_flag, int)
+        or os.open not in os.supports_dir_fd
+    ):
+        raise ImportPathNotAllowedError("Secure local import is unavailable on this system.")
+    base_flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+    directory_flags = base_flags | directory_flag | nofollow_flag
+    directory_fds: list[int] = []
+    file_fd: int | None = None
+    try:
+        if not root.is_absolute() or not root.anchor:
+            raise ImportPathNotAllowedError("The configured import root is not absolute.")
+        directory_fd = os.open(root.anchor, directory_flags)
+        directory_fds.append(directory_fd)
+        for component in root.parts[1:]:
+            directory_fd = os.open(component, directory_flags, dir_fd=directory_fds[-1])
+            if not stat.S_ISDIR(os.fstat(directory_fd).st_mode):
+                os.close(directory_fd)
+                raise ImportPathNotAllowedError("The configured import root is not a directory.")
+            directory_fds.append(directory_fd)
+
+        root_handle_path = _posix_handle_path(directory_fds[-1])
+        if root_handle_path != root:
+            raise ImportPathNotAllowedError("The configured import root changed during opening.")
+
+        for component in parts[:-1]:
+            directory_fd = os.open(component, directory_flags, dir_fd=directory_fds[-1])
+            if not stat.S_ISDIR(os.fstat(directory_fd).st_mode):
+                os.close(directory_fd)
+                raise ImportPathNotAllowedError("The import path is not a regular file path.")
+            directory_fds.append(directory_fd)
+
+        file_flags = base_flags | nofollow_flag | getattr(os, "O_NONBLOCK", 0)
+        file_fd = os.open(parts[-1], file_flags, dir_fd=directory_fds[-1])
+        metadata = os.fstat(file_fd)
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ImportPathNotAllowedError("The import path must identify a regular file.")
+        if max_bytes is not None and metadata.st_size > max_bytes:
+            raise ImportFileTooLargeError("The requested import file exceeds the configured limit.")
+
+        opened_path = _posix_handle_path(file_fd)
+        if not _is_path_beneath(root, opened_path) or opened_path == root:
+            raise ImportPathNotAllowedError(
+                "The opened import file is outside its configured root."
+            )
+        result_fd = file_fd
+        file_fd = None
+        return result_fd, int(metadata.st_size)
+    finally:
+        if file_fd is not None:
+            os.close(file_fd)
+        for descriptor in reversed(directory_fds):
+            os.close(descriptor)
+
+
+def _normal_windows_path(value: str) -> str:
+    if value.startswith("\\\\?\\UNC\\"):
+        value = "\\\\" + value[8:]
+    elif value.startswith("\\\\?\\"):
+        value = value[4:]
+    normalized = ntpath.normcase(ntpath.normpath(value))
+    _, tail = ntpath.splitdrive(normalized)
+    if tail not in ("\\", "/"):
+        normalized = normalized.rstrip("\\/")
+    return normalized
+
+
+def _windows_handle_path(descriptor: int) -> str:
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    get_final_path = kernel32.GetFinalPathNameByHandleW
+    get_final_path.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+    get_final_path.restype = wintypes.DWORD
+    handle = wintypes.HANDLE(msvcrt.get_osfhandle(descriptor))
+    capacity = 512
+    while capacity <= 32768:
+        buffer = ctypes.create_unicode_buffer(capacity)
+        length = get_final_path(handle, buffer, capacity, 0)
+        if length == 0:
+            raise OSError(ctypes.get_last_error(), "Could not verify the opened import handle.")
+        if length < capacity:
+            return buffer.value
+        capacity = length + 1
+    raise OSError("The opened import handle path is too long to verify.")
+
+
+def _open_windows_allowed_file(
+    root: Path,
+    parts: tuple[str, ...],
+    max_bytes: int | None,
+) -> tuple[int, int]:
+    candidate = root.joinpath(*parts)
+    try:
+        descriptor = os.open(candidate, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    except FileNotFoundError as exc:
+        raise ImportFileNotFoundError("The requested import file was not found.") from exc
+    try:
+        metadata = os.fstat(descriptor)
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ImportPathNotAllowedError("The import path must identify a regular file.")
+        if max_bytes is not None and metadata.st_size > max_bytes:
+            raise ImportFileTooLargeError("The requested import file exceeds the configured limit.")
+        root_path = _normal_windows_path(str(root))
+        opened_path = _normal_windows_path(_windows_handle_path(descriptor))
+        try:
+            common = ntpath.commonpath((root_path, opened_path))
+        except ValueError:
+            common = ""
+        if common != root_path or opened_path == root_path:
+            raise ImportPathNotAllowedError(
+                "The opened import file is outside its configured root."
+            )
+        return descriptor, int(metadata.st_size)
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+@contextmanager
+def open_allowed_file(
+    root_id: str,
+    relative_path: str,
+    roots: Mapping[str, str | os.PathLike[str]],
+    *,
+    max_bytes: int | None = None,
+) -> Iterator[OpenedAllowedFile]:
+    """Open and verify the actual file handle before exposing it to an importer."""
+    root, parts = _validated_import_path(root_id, relative_path, roots, max_bytes)
+    try:
+        if os.name == "nt":
+            descriptor, size_bytes = _open_windows_allowed_file(root, parts, max_bytes)
+        elif os.name == "posix":
+            descriptor, size_bytes = _open_posix_allowed_file(root, parts, max_bytes)
+        else:
+            raise ImportPathNotAllowedError("Secure local import is unavailable on this system.")
+    except (ImportPathNotAllowedError, ImportFileTooLargeError, ImportFileNotFoundError):
+        raise
+    except FileNotFoundError:
+        raise ImportFileNotFoundError("The requested import file was not found.") from None
+    except OSError:
+        raise ImportPathNotAllowedError("The import path is not allowed.") from None
+
+    stream = os.fdopen(descriptor, "rb")
+    try:
+        yield OpenedAllowedFile(stream=stream, size_bytes=size_bytes)
+    finally:
+        stream.close()
 
 
 def sanitise_filename(name: str, *, max_length: int = 200) -> str:
@@ -104,17 +326,8 @@ def resolve_allowed(
     *,
     max_bytes: int | None = None,
 ) -> Path:
-    if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
-        raise ValueError("max_bytes must be a non-negative integer.")
-    if root_id not in roots:
-        raise ImportPathNotAllowedError("The configured import root is not available.")
-    try:
-        parts = _relative_parts(_path_text(relative_path))
-        root = Path(roots[root_id]).expanduser().resolve(strict=True)
-    except (OSError, RuntimeError, UnsafePathError, TypeError, ValueError) as exc:
-        raise ImportPathNotAllowedError("The import path is not allowed.") from exc
-    if not root.is_dir():
-        raise ImportPathNotAllowedError("The configured import root is not a directory.")
+    """Validate a path for display/testing; file IO must use :func:`open_allowed_file`."""
+    root, parts = _validated_import_path(root_id, relative_path, roots, max_bytes)
 
     try:
         candidate = root.joinpath(*parts).resolve(strict=True)
