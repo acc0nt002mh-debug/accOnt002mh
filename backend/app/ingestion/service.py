@@ -1,0 +1,912 @@
+from __future__ import annotations
+
+import errno
+import json
+import logging
+import os
+import shutil
+import sqlite3
+import tempfile
+import threading
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import Any, BinaryIO, Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.config import Settings
+from app.core.actors import Actor, AuditAction
+from app.core.canonical_json import canonical_bytes, loads
+from app.core.clock import Clock, SystemClock, utc_timestamp
+from app.core.errors import DomainError
+from app.core.hashing import HashResult, PayloadTooLargeError, sha256_stream
+from app.core.ids import new_ulid
+from app.core.paths import (
+    ImportFileNotFoundError,
+    ImportFileTooLargeError,
+    ImportPathNotAllowedError,
+    UnsafePathError,
+    safe_join,
+    sanitise_filename,
+)
+from app.core.sqlite_errors import raise_sqlite_error
+from app.idempotency.store import IdempotencyStore, validate_idempotency_key
+from app.ingestion.import_path import resolve_import_source
+from app.ingestion.models import (
+    ImportPathIn,
+    SourceFormat,
+    SourceOrigin,
+    SourceOut,
+    SourcePage,
+    SourcePageQuery,
+)
+from app.ingestion.repository import (
+    SourceCursorPosition,
+    SourceRepository,
+    decode_source_cursor,
+    encode_source_cursor,
+    source_out,
+)
+from app.ingestion.sniff_magic import UnsupportedSourceFormatError, detect_source_format
+from app.ingestion.upload import copy_stream_to_staging, is_read_only, set_read_only
+from app.projects.models import (
+    ProjectCounts,
+    WorkflowNextAction,
+    WorkflowStage,
+    WorkflowStageState,
+)
+from app.projects.repository import ProjectRepository
+from app.storage.commit import StagedCommit
+from app.storage.sqlite import Database
+from app.storage.workspace import Workspace
+
+_LOGGER = logging.getLogger("xagenticdb")
+_COMPLETE_FILE = "complete.json"
+_MAX_MANIFEST_BYTES = 64 * 1024
+
+
+class IdempotencyContext(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    key: str = Field(min_length=1, max_length=128)
+    method: Literal["POST"]
+    path: str = Field(min_length=1, max_length=512)
+    request_body: dict[str, Any]
+
+
+class _CompletedSource(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    version: Literal[1]
+    source_id: str = Field(pattern=r"^[0-9A-HJKMNP-TV-Z]{26}$")
+    project_id: str = Field(pattern=r"^[0-9A-HJKMNP-TV-Z]{26}$")
+    original_name: str = Field(min_length=1, max_length=200)
+    size_bytes: int = Field(ge=0)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    detected_format: SourceFormat
+    imported_via: SourceOrigin
+    stored_rel_path: str = Field(min_length=1, max_length=1024)
+    duplicate_of: str | None = Field(default=None, pattern=r"^[0-9A-HJKMNP-TV-Z]{26}$")
+    idempotency: IdempotencyContext | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ImportPathResult:
+    source: SourceOut | None
+    response_body: str | None = None
+    replay: bool = False
+
+
+class _AuditAppender(Protocol):
+    def append(
+        self,
+        connection: sqlite3.Connection,
+        actor: Actor,
+        action: AuditAction,
+        object_type: str,
+        object_id: str,
+        *,
+        project_id: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> Any: ...
+
+
+@dataclass(slots=True)
+class _LockEntry:
+    lock: threading.Lock
+    users: int
+
+
+class _KeyedLockPool:
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._entries: dict[tuple[str, ...], _LockEntry] = {}
+
+    @contextmanager
+    def hold(self, key: tuple[str, ...]) -> Iterator[None]:
+        with self._guard:
+            entry = self._entries.get(key)
+            if entry is None:
+                entry = _LockEntry(threading.Lock(), 0)
+                self._entries[key] = entry
+            entry.users += 1
+        entry.lock.acquire()
+        try:
+            yield
+        finally:
+            entry.lock.release()
+            with self._guard:
+                entry.users -= 1
+                if entry.users == 0:
+                    self._entries.pop(key, None)
+
+
+_LOCKS = _KeyedLockPool()
+
+
+def _response_json(source: SourceOut) -> str:
+    return json.dumps(
+        source.model_dump(mode="json"),
+        ensure_ascii=False,
+        allow_nan=False,
+        separators=(",", ":"),
+    )
+
+
+def _is_disk_full(error: OSError) -> bool:
+    return error.errno in {errno.ENOSPC, getattr(errno, "EDQUOT", -1)} or getattr(
+        error, "winerror", None
+    ) in {39, 112}
+
+
+def _failure_code(error: Exception) -> str:
+    if isinstance(error, DomainError):
+        candidate = error.code
+    elif isinstance(error, PayloadTooLargeError | ImportFileTooLargeError):
+        candidate = "PAYLOAD_TOO_LARGE"
+    elif isinstance(error, UnsupportedSourceFormatError):
+        candidate = "UNSUPPORTED_FORMAT"
+    elif isinstance(error, (ImportPathNotAllowedError, UnsafePathError)):
+        candidate = "PATH_NOT_ALLOWED"
+    elif isinstance(error, FileNotFoundError):
+        candidate = "FILE_NOT_FOUND"
+    elif isinstance(error, OSError) and _is_disk_full(error):
+        candidate = "DISK_SPACE_INSUFFICIENT"
+    else:
+        candidate = "IO_ERROR"
+    return candidate if candidate.replace("_", "").isalnum() else "IO_ERROR"
+
+
+class SourceService:
+    def __init__(
+        self,
+        database: Database,
+        workspace: Workspace,
+        audit: _AuditAppender,
+        settings: Settings,
+        *,
+        clock: Clock | None = None,
+        id_generator: Callable[[], str] = new_ulid,
+        repository: SourceRepository | None = None,
+        project_repository: ProjectRepository | None = None,
+        idempotency_store: IdempotencyStore | None = None,
+    ) -> None:
+        self.database = database
+        self.workspace = workspace
+        self.audit = audit
+        self.settings = settings
+        self.clock = clock or SystemClock()
+        self.id_generator = id_generator
+        self.repository = repository or SourceRepository()
+        self.project_repository = project_repository or ProjectRepository()
+        self.idempotency_store = idempotency_store or IdempotencyStore(clock=self.clock)
+
+    def receive_upload(
+        self,
+        project_id: str,
+        stream: BinaryIO,
+        filename: str,
+        declared_size: int | None = None,
+        actor: Actor | None = None,
+    ) -> SourceOut:
+        del declared_size  # The byte limit is enforced on the stream, not Content-Length.
+        active_actor = actor or Actor()
+        result = self._receive(
+            project_id,
+            stream,
+            filename,
+            "upload",
+            max_bytes=self.settings.max_upload_bytes,
+            actor=active_actor,
+            idempotency=None,
+        )
+        if result.source is None:
+            raise RuntimeError("A successful upload did not return its stored source.")
+        return result.source
+
+    def import_from_path(
+        self,
+        project_id: str,
+        command: ImportPathIn,
+        actor: Actor | None = None,
+        *,
+        idempotency: IdempotencyContext | None = None,
+    ) -> ImportPathResult:
+        active_actor = actor or Actor()
+        if idempotency is not None:
+            checked_key = validate_idempotency_key(idempotency.key)
+            idempotency = idempotency.model_copy(update={"key": checked_key})
+            lock_key = ("idempotency", checked_key, idempotency.method, idempotency.path)
+        else:
+            lock_key = None
+
+        if lock_key is None:
+            return self._import_path(project_id, command, active_actor, idempotency=None)
+        with _LOCKS.hold(lock_key):
+            if idempotency is None:
+                raise RuntimeError("An idempotency lock has no request context.")
+            replay = self._lookup_idempotency(idempotency)
+            if replay is not None:
+                return replay
+            return self._import_path(project_id, command, active_actor, idempotency=idempotency)
+
+    def _lookup_idempotency(self, context: IdempotencyContext) -> ImportPathResult | None:
+        try:
+            with self.database.unit_of_work(write=False) as connection:
+                record = self.idempotency_store.lookup(
+                    connection,
+                    key=context.key,
+                    method=context.method,
+                    path=context.path,
+                    request_body=context.request_body,
+                )
+                if record is None:
+                    return None
+                return ImportPathResult(
+                    source=None, response_body=record.response_body, replay=True
+                )
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def _import_path(
+        self,
+        project_id: str,
+        command: ImportPathIn,
+        actor: Actor,
+        *,
+        idempotency: IdempotencyContext | None,
+    ) -> ImportPathResult:
+        self._require_project_active(project_id)
+        try:
+            source_path = resolve_import_source(
+                command,
+                self.settings.import_roots,
+                max_bytes=self.settings.sync_import_max_bytes,
+            )
+        except ImportFileTooLargeError:
+            raise DomainError(
+                "PAYLOAD_TOO_LARGE",
+                "The file exceeds the synchronous import limit. Use upload or raise "
+                "XADB_SYNC_IMPORT_MAX_BYTES.",
+                status_code=413,
+            ) from None
+        except ImportFileNotFoundError:
+            raise DomainError(
+                "FILE_NOT_FOUND",
+                "The requested import file was not found under the configured root.",
+                status_code=404,
+            ) from None
+        except (ImportPathNotAllowedError, UnsafePathError):
+            raise DomainError(
+                "PATH_NOT_ALLOWED",
+                "The requested import path is not allowed.",
+                status_code=403,
+            ) from None
+
+        original_name = sanitise_filename(
+            command.relative_path.replace("\\", "/").rsplit("/", 1)[-1]
+        )
+        try:
+            with source_path.open("rb") as source:
+                result = self._receive(
+                    project_id,
+                    source,
+                    original_name,
+                    "local_path",
+                    max_bytes=self.settings.sync_import_max_bytes,
+                    actor=actor,
+                    idempotency=idempotency,
+                )
+        except FileNotFoundError:
+            raise DomainError(
+                "FILE_NOT_FOUND",
+                "The requested import file was not found under the configured root.",
+                status_code=404,
+            ) from None
+        except PermissionError:
+            raise DomainError(
+                "PATH_NOT_ALLOWED",
+                "The requested import file is not readable.",
+                status_code=403,
+            ) from None
+        if result.source is None or (idempotency is not None and result.response_body is None):
+            raise RuntimeError("A successful path import did not return its stored source.")
+        return ImportPathResult(
+            source=result.source,
+            response_body=result.response_body,
+            replay=False,
+        )
+
+    def _receive(
+        self,
+        project_id: str,
+        stream: BinaryIO,
+        filename: str,
+        imported_via: SourceOrigin,
+        *,
+        max_bytes: int,
+        actor: Actor,
+        idempotency: IdempotencyContext | None,
+    ) -> ImportPathResult:
+        original_name = sanitise_filename(filename)
+        source_id = self.id_generator()
+        try:
+            stage_dir = self.workspace.staging_dir(project_id, source_id)
+        except ValueError:
+            raise DomainError(
+                "PROJECT_NOT_FOUND",
+                "The requested project was not found.",
+                status_code=404,
+            ) from None
+        stage_path = stage_dir / "payload"
+        file_ready = False
+        intent_created = False
+        try:
+            self._begin_receive(
+                project_id,
+                source_id,
+                original_name,
+                imported_via,
+                actor,
+            )
+            intent_created = True
+            stage_dir.mkdir(parents=True, exist_ok=False)
+            hash_result = copy_stream_to_staging(stream, stage_path, max_bytes=max_bytes)
+            detected_format = detect_source_format(original_name, stage_path)
+            set_read_only(stage_path)
+            manifest = self._initial_manifest(
+                source_id=source_id,
+                project_id=project_id,
+                original_name=original_name,
+                imported_via=imported_via,
+                detected_format=detected_format,
+                hash_result=hash_result,
+                idempotency=idempotency,
+            )
+            self._complete_manifest(stage_dir, manifest, stage_path)
+            with _LOCKS.hold(("content", project_id, hash_result.sha256)):
+                manifest = self._finalize_filesystem(stage_dir, manifest, stage_path)
+                file_ready = True
+                source, response_body = self._store_completed(manifest, actor)
+            self._cleanup_staging(project_id, source_id)
+            return ImportPathResult(
+                source=source,
+                response_body=response_body,
+                replay=False,
+            )
+        except Exception as error:
+            if intent_created and (
+                not file_ready
+                or (isinstance(error, DomainError) and error.code == "PROJECT_ARCHIVED")
+            ):
+                self._mark_failed(project_id, source_id, _failure_code(error), actor)
+                self._cleanup_staging(project_id, source_id)
+            if isinstance(error, DomainError):
+                raise
+            if isinstance(error, (PayloadTooLargeError, ImportFileTooLargeError)):
+                raise DomainError(
+                    "PAYLOAD_TOO_LARGE",
+                    "The file exceeds the configured source size limit.",
+                    status_code=413,
+                ) from None
+            if isinstance(error, UnsupportedSourceFormatError):
+                raise DomainError(
+                    "UNSUPPORTED_FORMAT",
+                    "The file format is not supported for source intake.",
+                    status_code=422,
+                ) from None
+            if isinstance(error, FileNotFoundError):
+                raise DomainError(
+                    "FILE_NOT_FOUND",
+                    "The requested import file was not found under the configured root.",
+                    status_code=404,
+                ) from None
+            if isinstance(error, PermissionError) and imported_via == "local_path":
+                raise DomainError(
+                    "PATH_NOT_ALLOWED",
+                    "The requested import file is not readable.",
+                    status_code=403,
+                ) from None
+            if isinstance(error, OSError) and _is_disk_full(error):
+                raise DomainError(
+                    "DISK_SPACE_INSUFFICIENT",
+                    "The workspace does not have enough free disk space to store this source.",
+                    status_code=507,
+                ) from None
+            if isinstance(error, sqlite3.Error):
+                raise_sqlite_error(error)
+            _LOGGER.exception("Source intake failed (source_id=%s).", source_id)
+            raise DomainError(
+                "INTERNAL_ERROR",
+                "The backend could not complete source intake.",
+                status_code=500,
+            ) from None
+
+    def _begin_receive(
+        self,
+        project_id: str,
+        source_id: str,
+        original_name: str,
+        imported_via: SourceOrigin,
+        actor: Actor,
+    ) -> None:
+        try:
+            with self.database.unit_of_work() as connection:
+                self._require_project_active_in_transaction(connection, project_id)
+                created_at = utc_timestamp(self.clock.now())
+                self.repository.insert_receiving(
+                    connection,
+                    source_id=source_id,
+                    project_id=project_id,
+                    original_name=original_name,
+                    imported_via=imported_via,
+                    created_at=created_at,
+                )
+                self.audit.append(
+                    connection,
+                    actor,
+                    "source.receive_started",
+                    "source_file",
+                    source_id,
+                    project_id=project_id,
+                    details={"source_id": source_id},
+                )
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def _initial_manifest(
+        self,
+        *,
+        source_id: str,
+        project_id: str,
+        original_name: str,
+        imported_via: SourceOrigin,
+        detected_format: SourceFormat,
+        hash_result: HashResult,
+        idempotency: IdempotencyContext | None,
+    ) -> _CompletedSource:
+        final_path = safe_join(
+            self.workspace.originals_dir(project_id),
+            hash_result.sha256[:2],
+            hash_result.sha256,
+            original_name,
+        )
+        return _CompletedSource(
+            version=1,
+            source_id=source_id,
+            project_id=project_id,
+            original_name=original_name,
+            size_bytes=hash_result.size_bytes,
+            sha256=hash_result.sha256,
+            detected_format=detected_format,
+            imported_via=imported_via,
+            stored_rel_path=self.workspace.relative_path(final_path),
+            duplicate_of=None,
+            idempotency=idempotency,
+        )
+
+    def _complete_manifest(
+        self,
+        stage_dir: Path,
+        manifest: _CompletedSource,
+        staged_path: Path,
+    ) -> None:
+        if not staged_path.is_file():
+            raise FileNotFoundError("The completed source file is unavailable.")
+        result = self._hash_file(staged_path, manifest.size_bytes)
+        if result.sha256 != manifest.sha256 or result.size_bytes != manifest.size_bytes:
+            raise OSError("The staged source does not match its completion metadata.")
+        self._write_manifest(stage_dir, manifest)
+
+    def _write_manifest(self, stage_dir: Path, manifest: _CompletedSource) -> None:
+        manifest_path = stage_dir / _COMPLETE_FILE
+        payload = canonical_bytes(manifest.model_dump(mode="json"))
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=".complete-", suffix=".tmp", dir=stage_dir
+        )
+        temporary_path = Path(temporary_name)
+        with os.fdopen(descriptor, "wb") as destination:
+            destination.write(payload)
+            destination.flush()
+            os.fsync(destination.fileno())
+        os.replace(temporary_path, manifest_path)
+
+    def _read_manifest(self, stage_dir: Path) -> _CompletedSource:
+        manifest_path = stage_dir / _COMPLETE_FILE
+        if not manifest_path.is_file() or manifest_path.stat().st_size > _MAX_MANIFEST_BYTES:
+            raise ValueError("The source completion manifest is missing or invalid.")
+        value = loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = _CompletedSource.model_validate(value)
+        if manifest.version != 1:
+            raise ValueError("The source completion manifest version is unsupported.")
+        return manifest
+
+    def _finalize_filesystem(
+        self,
+        stage_dir: Path,
+        manifest: _CompletedSource,
+        staged_path: Path,
+    ) -> _CompletedSource:
+        final_path = self._resolve_final_path(manifest)
+        with self.database.connection() as connection:
+            duplicate = self.repository.stored_by_hash(
+                connection, manifest.project_id, manifest.sha256
+            )
+        if duplicate is not None:
+            final_path = self._resolve_stored_path(
+                manifest.project_id, str(duplicate["stored_rel_path"])
+            )
+            if not self._matches_file(final_path, manifest):
+                raise DomainError(
+                    "INTERNAL_ERROR",
+                    "A previously stored source file could not be verified locally.",
+                    status_code=500,
+                )
+            manifest = manifest.model_copy(
+                update={
+                    "stored_rel_path": self.workspace.relative_path(final_path),
+                    "duplicate_of": str(duplicate["id"]),
+                }
+            )
+
+        if staged_path.is_file():
+            result = self._hash_file(staged_path, manifest.size_bytes)
+            if result.sha256 != manifest.sha256 or result.size_bytes != manifest.size_bytes:
+                raise ValueError("The staged source does not match its completion metadata.")
+        else:
+            self._require_hash_match(final_path, manifest)
+        self._write_manifest(stage_dir, manifest)
+        if final_path.exists():
+            self._require_hash_match(final_path, manifest)
+            if not is_read_only(final_path):
+                set_read_only(final_path)
+        elif staged_path.is_file():
+            final_path = StagedCommit(staged_path).finalize(final_path)
+        else:
+            raise FileNotFoundError("The completed source file is unavailable.")
+        return manifest
+
+    def _store_completed(
+        self,
+        manifest: _CompletedSource,
+        actor: Actor,
+    ) -> tuple[SourceOut, str | None]:
+        final_path = self._resolve_final_path(manifest)
+        self._require_hash_match(final_path, manifest)
+        try:
+            with self.database.unit_of_work() as connection:
+                self._require_project_active_in_transaction(connection, manifest.project_id)
+                duplicate = self.repository.stored_by_hash(
+                    connection, manifest.project_id, manifest.sha256
+                )
+                stored_rel_path = manifest.stored_rel_path
+                duplicate_of = manifest.duplicate_of
+                if duplicate is not None and duplicate["id"] != manifest.source_id:
+                    stored_rel_path = str(duplicate["stored_rel_path"])
+                    duplicate_of = str(duplicate["id"])
+                self.repository.mark_stored(
+                    connection,
+                    source_id=manifest.source_id,
+                    stored_rel_path=stored_rel_path,
+                    size_bytes=manifest.size_bytes,
+                    sha256=manifest.sha256,
+                    detected_format=manifest.detected_format,
+                    duplicate_of=duplicate_of,
+                )
+                self.audit.append(
+                    connection,
+                    actor,
+                    "source.stored",
+                    "source_file",
+                    manifest.source_id,
+                    project_id=manifest.project_id,
+                    details={
+                        "source_id": manifest.source_id,
+                        "sha256": manifest.sha256,
+                        "size_bytes": manifest.size_bytes,
+                        "detected_format": manifest.detected_format,
+                        "duplicate_of": duplicate_of,
+                    },
+                )
+                row = self.repository.get(connection, manifest.source_id)
+                if row is None:
+                    raise RuntimeError("Stored source could not be read in its transaction.")
+                source = source_out(row)
+                response_body: str | None = None
+                if manifest.idempotency is not None:
+                    response_body = _response_json(source)
+                    self.idempotency_store.remember(
+                        connection,
+                        key=manifest.idempotency.key,
+                        method=manifest.idempotency.method,
+                        path=manifest.idempotency.path,
+                        request_body=manifest.idempotency.request_body,
+                        response_status=201,
+                        response_body=response_body,
+                    )
+                return source, response_body
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def _require_project_active(self, project_id: str) -> None:
+        try:
+            with self.database.unit_of_work(write=False) as connection:
+                self._require_project_active_in_transaction(connection, project_id)
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def _require_project_active_in_transaction(
+        self, connection: sqlite3.Connection, project_id: str
+    ) -> sqlite3.Row:
+        project = self.project_repository.get(connection, project_id)
+        if project is None:
+            raise DomainError(
+                "PROJECT_NOT_FOUND",
+                "The requested project was not found.",
+                status_code=404,
+            )
+        if project["status"] != "active":
+            raise DomainError(
+                "PROJECT_ARCHIVED",
+                "Sources cannot be changed while the project is archived.",
+                status_code=409,
+            )
+        return project
+
+    def _mark_failed(
+        self,
+        project_id: str,
+        source_id: str,
+        code: str,
+        actor: Actor,
+    ) -> None:
+        try:
+            with self.database.unit_of_work() as connection:
+                if self.repository.mark_failed(connection, source_id, project_id):
+                    self.audit.append(
+                        connection,
+                        actor,
+                        "source.failed",
+                        "source_file",
+                        source_id,
+                        project_id=project_id,
+                        details={"source_id": source_id, "code": code},
+                    )
+        except sqlite3.Error:
+            _LOGGER.exception(
+                "Could not mark source failed (source_id=%s, code=%s).", source_id, code
+            )
+
+    def _cleanup_staging(self, project_id: str, source_id: str) -> None:
+        try:
+            stage_dir = self.workspace.staging_dir(project_id, source_id)
+            if stage_dir.exists():
+                shutil.rmtree(stage_dir)
+                try:
+                    stage_dir.parent.rmdir()
+                except OSError:
+                    pass
+        except OSError:
+            _LOGGER.exception("Could not clean source staging (source_id=%s).", source_id)
+
+    def _resolve_final_path(self, manifest: _CompletedSource) -> Path:
+        try:
+            candidate = self.workspace.resolve_relative(manifest.stored_rel_path)
+        except (ValueError, OSError, RuntimeError) as error:
+            raise ValueError("The source final path is invalid.") from error
+        originals_root = self.workspace.originals_dir(manifest.project_id).resolve()
+        relative = PurePosixPath(manifest.stored_rel_path)
+        windows = PureWindowsPath(manifest.stored_rel_path)
+        if (
+            relative.is_absolute()
+            or windows.is_absolute()
+            or bool(windows.drive)
+            or ":" in manifest.stored_rel_path
+            or ".." in relative.parts
+            or ".." in windows.parts
+            or not candidate.is_relative_to(originals_root)
+        ):
+            raise ValueError("The source final path is outside the project originals directory.")
+        return candidate
+
+    def _resolve_stored_path(self, project_id: str, stored_rel_path: str) -> Path:
+        try:
+            candidate = self.workspace.resolve_relative(stored_rel_path)
+        except (ValueError, OSError, RuntimeError) as error:
+            raise ValueError("The stored source path is invalid.") from error
+        originals_root = self.workspace.originals_dir(project_id).resolve()
+        relative = PurePosixPath(stored_rel_path)
+        windows = PureWindowsPath(stored_rel_path)
+        if (
+            relative.is_absolute()
+            or windows.is_absolute()
+            or bool(windows.drive)
+            or ":" in stored_rel_path
+            or ".." in relative.parts
+            or ".." in windows.parts
+            or not candidate.is_relative_to(originals_root)
+        ):
+            raise ValueError("The stored source path is outside project storage.")
+        return candidate
+
+    def _require_hash_match(self, path: Path, manifest: _CompletedSource) -> None:
+        if not path.is_file():
+            raise FileNotFoundError("The finalized source file is unavailable.")
+        result = self._hash_file(path, manifest.size_bytes)
+        if result.size_bytes != manifest.size_bytes or result.sha256 != manifest.sha256:
+            raise OSError("The finalized source does not match its completion metadata.")
+
+    @staticmethod
+    def _hash_file(path: Path, expected_size: int) -> HashResult:
+        with path.open("rb") as source:
+            return sha256_stream(source, max_bytes=expected_size)
+
+    def recover_interrupted(self) -> None:
+        try:
+            with self.database.connection() as connection:
+                receiving = list(self.repository.receiving(connection))
+                terminal = connection.execute(
+                    "SELECT project_id, id FROM source_files WHERE status IN ('stored', 'failed')"
+                ).fetchall()
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+        for row in receiving:
+            project_id = str(row["project_id"])
+            source_id = str(row["id"])
+            stage_dir = self.workspace.staging_dir(project_id, source_id)
+            try:
+                manifest = self._read_manifest(stage_dir)
+                if (
+                    manifest.source_id != source_id
+                    or manifest.project_id != project_id
+                    or manifest.original_name != row["original_name"]
+                    or manifest.imported_via != row["imported_via"]
+                ):
+                    raise ValueError("The source completion manifest does not match its intent.")
+                with _LOCKS.hold(("content", project_id, manifest.sha256)):
+                    staged_path = stage_dir / "payload"
+                    manifest = self._finalize_filesystem(stage_dir, manifest, staged_path)
+                    self._store_completed(manifest, Actor(kind="system"))
+            except DomainError as error:
+                if error.code in {"DATABASE_BUSY", "INTERNAL_ERROR"}:
+                    raise
+                self._mark_failed(project_id, source_id, _failure_code(error), Actor(kind="system"))
+                self._cleanup_staging(project_id, source_id)
+            except sqlite3.Error as error:
+                raise_sqlite_error(error)
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                self._mark_failed(project_id, source_id, _failure_code(error), Actor(kind="system"))
+                self._cleanup_staging(project_id, source_id)
+            else:
+                self._cleanup_staging(project_id, source_id)
+
+        for row in terminal:
+            self._cleanup_staging(str(row["project_id"]), str(row["id"]))
+
+    def _matches_file(self, path: Path, manifest: _CompletedSource) -> bool:
+        if not path.is_file():
+            return False
+        try:
+            self._require_hash_match(path, manifest)
+            return True
+        except (OSError, PayloadTooLargeError):
+            return False
+
+    def get(self, source_id: str) -> SourceOut:
+        try:
+            with self.database.unit_of_work(write=False) as connection:
+                row = self.repository.get(connection, source_id)
+                if row is None:
+                    raise DomainError(
+                        "SOURCE_NOT_FOUND",
+                        "The requested source was not found.",
+                        status_code=404,
+                    )
+                return source_out(row)
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def list(self, project_id: str, query: SourcePageQuery) -> SourcePage:
+        field = query.sort.field
+        direction = query.sort.direction
+        position: SourceCursorPosition | None = None
+        if query.cursor is not None:
+            position = decode_source_cursor(
+                query.cursor,
+                project_id=project_id,
+                field=field,
+                direction=direction,
+            )
+        try:
+            with self.database.unit_of_work(write=False) as connection:
+                if self.project_repository.get(connection, project_id) is None:
+                    raise DomainError(
+                        "PROJECT_NOT_FOUND",
+                        "The requested project was not found.",
+                        status_code=404,
+                    )
+                rows = list(
+                    self.repository.list_page(
+                        connection,
+                        project_id=project_id,
+                        query=query,
+                        position=position,
+                    )
+                )
+                has_next = len(rows) > query.limit
+                page_rows = rows[: query.limit]
+                items = tuple(source_out(row) for row in page_rows)
+                next_cursor = None
+                if has_next and page_rows:
+                    last = page_rows[-1]
+                    raw_value = last[field]
+                    sort_value: str | int
+                    if field == "size_bytes":
+                        sort_value = -1 if raw_value is None else int(raw_value)
+                    else:
+                        sort_value = str(raw_value)
+                    next_cursor = encode_source_cursor(
+                        sort_value=sort_value,
+                        last_id=str(last["id"]),
+                        project_id=project_id,
+                        field=field,
+                        direction=direction,
+                    )
+                return SourcePage(items=items, next_cursor=next_cursor, limit=query.limit)
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def counts_for_project(self, project_id: str) -> ProjectCounts:
+        try:
+            with self.database.connection() as connection:
+                sources = self.repository.count_stored(connection, project_id)
+            return ProjectCounts(sources=sources, datasets=0, valid_versions=0)
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+
+    def stage_status(self, project_id: str) -> Mapping[WorkflowStage, WorkflowStageState]:
+        try:
+            with self.database.connection() as connection:
+                counts = self.repository.workflow_counts(connection, project_id)
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+        if counts["receiving"] > 0:
+            status: Literal["not_started", "running", "needs_attention", "done"] = "running"
+        elif counts["failed"] > 0:
+            status = "needs_attention"
+        elif counts["stored"] > 0:
+            status = "done"
+        else:
+            status = "not_started"
+        return {
+            "intake": WorkflowStageState(
+                status=status,
+                detail_counts=counts,
+                next_action=WorkflowNextAction(
+                    label="Open Sources", route=f"/p/{project_id}/sources"
+                ),
+            )
+        }

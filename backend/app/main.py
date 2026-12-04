@@ -18,12 +18,13 @@ from app.core.clock import SystemClock
 from app.core.logging import configure_logging
 from app.core.security import LocalRequestGuard
 from app.idempotency.store import IdempotencyStore
+from app.ingestion.service import SourceService
 from app.projects.service import ProjectService
 from app.storage.migrate import Migrator
 from app.storage.sqlite import Database
 from app.storage.workspace import Workspace
 
-API_CONTRACT_VERSION = "0.2.0"
+API_CONTRACT_VERSION = "0.3.0"
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -36,16 +37,29 @@ def create_app(settings: Settings) -> FastAPI:
         migrator.apply_all()
         clock = SystemClock()
         audit_service = AuditService(clock=clock)
+        idempotency_store = IdempotencyStore(clock=clock)
+        source_service = SourceService(
+            database,
+            workspace,
+            audit_service,
+            settings,
+            clock=clock,
+            idempotency_store=idempotency_store,
+        )
+        source_service.recover_interrupted()
         app.state.workspace = workspace
         app.state.database = database
         app.state.migrator = migrator
         app.state.audit_service = audit_service
+        app.state.source_service = source_service
         app.state.project_service = ProjectService(
             database,
             audit_service,
             clock=clock,
+            counts_provider=source_service,
+            stage_providers=(source_service,),
         )
-        app.state.idempotency_store = IdempotencyStore(clock=clock)
+        app.state.idempotency_store = idempotency_store
         yield
 
     app = FastAPI(

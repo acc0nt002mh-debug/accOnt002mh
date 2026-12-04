@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     api_version: str = "1.0"
     max_upload_bytes: int = Field(default=50_000_000, gt=0)
+    sync_import_max_bytes: int = Field(default=50_000_000, gt=0)
     max_rows_page: int = Field(default=1000, gt=0)
     sniff_sample_rows: int = Field(default=20_480, gt=0)
     workspace_dir: Path = Path("data")

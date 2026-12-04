@@ -91,10 +91,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{pid}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Project Sources */
+        get: operations["list_project_sources"];
+        put?: never;
+        /** Upload Project Source */
+        post: operations["upload_project_source"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/sources/import-path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Project Source Path */
+        post: operations["import_project_source_path"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Source */
+        get: operations["get_source"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_upload_project_source */
+        Body_upload_project_source: {
+            /**
+             * File
+             * @description Original source file to store immutably.
+             */
+            file: string;
+        };
         /** HealthOut */
         HealthOut: {
             /**
@@ -104,6 +164,13 @@ export interface components {
             status: "ok";
             /** Api Version */
             api_version: string;
+        };
+        /** ImportPathIn */
+        ImportPathIn: {
+            /** Root Id */
+            root_id: string;
+            /** Relative Path */
+            relative_path: string;
         };
         /** ImportRootOut */
         ImportRootOut: {
@@ -216,6 +283,54 @@ export interface components {
             description?: string | null;
             /** Status */
             status?: ("active" | "archived") | null;
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Id */
+            id: string;
+            /** Project Id */
+            project_id: string;
+            /** Original Name */
+            original_name: string;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /**
+             * Detected Format
+             * @enum {string}
+             */
+            detected_format: "csv" | "tsv" | "ndjson" | "parquet" | "xlsx" | "unknown";
+            /**
+             * Imported Via
+             * @enum {string}
+             */
+            imported_via: "upload" | "local_path";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "receiving" | "stored" | "failed";
+            /**
+             * Integrity Status
+             * @enum {string}
+             */
+            integrity_status: "unverified" | "ok" | "mismatch";
+            /** Verified At */
+            verified_at: string | null;
+            /** Duplicate Of */
+            duplicate_of: string | null;
+            /** Created At */
+            created_at: string;
+        };
+        /** SourcePage */
+        SourcePage: {
+            /** Items */
+            items: components["schemas"]["SourceOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Limit */
+            limit: number;
         };
         /** SystemInfoOut */
         SystemInfoOut: {
@@ -918,6 +1033,531 @@ export interface operations {
                 };
             };
             /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_project_sources: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                /** @description One source sort value in field:direction form, using created_at, original_name, or size_bytes; the server appends id ascending. */
+                sort?: string | null;
+            };
+            header?: never;
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Source page returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcePage"];
+                };
+            };
+            /** @description The cursor is invalid for this source list. */
+            400: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request origin, fetch metadata, client header, or local path is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The project was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The source list query is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    upload_project_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_project_source"];
+            };
+        };
+        responses: {
+            /** @description Source uploaded and stored. */
+            201: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, client header, or local path is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The project was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The project is archived. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The uploaded file exceeds the configured limit. */
+            413: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The file format is not supported. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace does not have sufficient disk space. */
+            507: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    import_project_source_path: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional idempotency key containing 1–128 ASCII characters. */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportPathIn"];
+            };
+        };
+        responses: {
+            /** @description Source imported and stored. */
+            201: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    /** @description Present with value true when a stored creation response is replayed. */
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, client header, or local path is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The project or import file was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The project is archived. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The file exceeds the synchronous import limit. */
+            413: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid or an idempotency key was reused. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace does not have sufficient disk space. */
+            507: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Source returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, client header, or local path is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The source was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The source identifier is invalid. */
             422: {
                 headers: {
                     /** @description API major version. */

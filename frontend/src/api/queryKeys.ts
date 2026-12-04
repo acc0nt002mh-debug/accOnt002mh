@@ -6,4 +6,8 @@ export const queryKeys = {
     cursor === undefined ? (["projects", status] as const) : (["projects", status, cursor] as const),
   project: (pid: string) => ["project", pid] as const,
   projectWorkflow: (pid: string) => ["project", pid, "workflow"] as const,
+  projectSources: (pid: string, cursor?: string) =>
+    cursor === undefined
+      ? (["project", pid, "sources"] as const)
+      : (["project", pid, "sources", cursor] as const),
 };
