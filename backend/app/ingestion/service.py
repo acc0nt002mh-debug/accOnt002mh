@@ -3,6 +3,7 @@ from __future__ import annotations
 import errno
 import json
 import logging
+import ntpath
 import os
 import sqlite3
 import stat
@@ -66,6 +67,8 @@ _LOGGER = logging.getLogger("xagenticdb")
 _COMPLETE_FILE = "complete.json"
 _MAX_MANIFEST_BYTES = 64 * 1024
 _WINDOWS_FILE_ATTRIBUTE_DIRECTORY = 0x10
+_WINDOWS_FILE_ATTRIBUTE_NORMAL = 0x80
+_WINDOWS_FILE_ATTRIBUTE_READONLY = 0x1
 _WINDOWS_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
 
@@ -187,43 +190,130 @@ def _is_reparse_point(metadata: os.stat_result) -> bool:
     )
 
 
-def _remove_staging_entry(path: Path, staging_root: Path) -> None:
-    absolute_path = Path(os.path.abspath(path))
-    absolute_root = Path(os.path.abspath(staging_root))
-    if not absolute_path.is_relative_to(absolute_root):
-        raise OSError("Refusing to clean a path outside the source staging directory.")
-    try:
-        metadata = os.lstat(path)
-    except FileNotFoundError:
-        return
+def _remove_staging_entry(
+    path: Path,
+    staging_root: Path,
+    *,
+    root_entry: bool = False,
+) -> None:
+    if os.name != "nt":
+        raise OSError("Handle-based staging cleanup is only available on Windows.")
 
-    if _is_reparse_point(metadata):
-        attributes = getattr(metadata, "st_file_attributes", 0)
-        if stat.S_ISDIR(metadata.st_mode) or attributes & _WINDOWS_FILE_ATTRIBUTE_DIRECTORY:
-            os.rmdir(path)
-        else:
-            os.unlink(path)
-        return
+    import ctypes
+    from ctypes import wintypes
 
-    if stat.S_ISDIR(metadata.st_mode):
-        with os.scandir(path) as entries:
-            names = [entry.name for entry in entries]
-        for name in names:
-            _remove_staging_entry(path / name, staging_root)
-        if os.name == "nt":
-            os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
-        else:
-            os.chmod(
-                path,
-                stat.S_IMODE(metadata.st_mode) | stat.S_IWUSR | stat.S_IXUSR,
-                follow_symlinks=False,
-            )
-        os.rmdir(path)
-        return
+    class FileBasicInfo(ctypes.Structure):
+        _fields_ = [
+            ("CreationTime", ctypes.c_longlong),
+            ("LastAccessTime", ctypes.c_longlong),
+            ("LastWriteTime", ctypes.c_longlong),
+            ("ChangeTime", ctypes.c_longlong),
+            ("FileAttributes", wintypes.DWORD),
+        ]
 
-    if os.name == "nt":
-        os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
-    os.unlink(path)
+    class FileDispositionInfo(ctypes.Structure):
+        _fields_ = [("DeleteFile", wintypes.BOOLEAN)]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    create_file = kernel32.CreateFileW
+    create_file.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    create_file.restype = wintypes.HANDLE
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = [wintypes.HANDLE]
+    close_handle.restype = wintypes.BOOL
+    get_final_path = kernel32.GetFinalPathNameByHandleW
+    get_final_path.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+    get_final_path.restype = wintypes.DWORD
+    get_file_info = kernel32.GetFileInformationByHandleEx
+    get_file_info.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    get_file_info.restype = wintypes.BOOL
+    set_file_info = kernel32.SetFileInformationByHandle
+    set_file_info.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    set_file_info.restype = wintypes.BOOL
+
+    def normalize(value: str) -> str:
+        if value.startswith("\\\\?\\UNC\\"):
+            value = "\\\\" + value[8:]
+        elif value.startswith("\\\\?\\"):
+            value = value[4:]
+        return ntpath.normcase(ntpath.normpath(value)).rstrip("\\/")
+
+    def handle_path(handle: Any) -> str:
+        capacity = 512
+        while capacity <= 32768:
+            buffer = ctypes.create_unicode_buffer(capacity)
+            length = get_final_path(handle, buffer, capacity, 0)
+            if length == 0:
+                raise OSError(ctypes.get_last_error(), "Could not verify the staging handle.")
+            if length < capacity:
+                return normalize(buffer.value)
+            capacity = length + 1
+        raise OSError("The staging handle path is too long to verify.")
+
+    def raise_last_error(message: str) -> None:
+        code = ctypes.get_last_error()
+        raise OSError(code, message)
+
+    def remove_entry(entry_path: Path, allowed_root: str, *, is_root: bool = False) -> None:
+        access = 0x00010000 | 0x00000080 | 0x00000100  # DELETE, READ_ATTRIBUTES, WRITE_ATTRIBUTES
+        share = 0x1 | 0x2 | 0x4  # read, write, and delete sharing
+        open_existing = 3
+        flags = 0x00200000 | 0x02000000  # OPEN_REPARSE_POINT, BACKUP_SEMANTICS
+        handle = create_file(str(entry_path), access, share, None, open_existing, flags, None)
+        if handle == ctypes.c_void_p(-1).value:
+            code = ctypes.get_last_error()
+            if code in (2, 3):
+                return
+            raise OSError(code, "Could not safely open a source staging entry.")
+
+        try:
+            actual_path = handle_path(handle)
+            if is_root:
+                if actual_path != allowed_root:
+                    raise OSError("The source staging directory changed during cleanup.")
+            else:
+                try:
+                    common = ntpath.commonpath((allowed_root, actual_path))
+                except ValueError:
+                    common = ""
+                if common != allowed_root or actual_path == allowed_root:
+                    raise OSError("Refusing to clean an entry outside source staging.")
+
+            basic = FileBasicInfo()
+            if not get_file_info(handle, 0, ctypes.byref(basic), ctypes.sizeof(basic)):
+                raise_last_error("Could not inspect a source staging entry.")
+            attributes = int(basic.FileAttributes)
+            is_reparse = bool(attributes & _WINDOWS_FILE_ATTRIBUTE_REPARSE_POINT)
+            is_directory = bool(attributes & _WINDOWS_FILE_ATTRIBUTE_DIRECTORY)
+
+            if is_directory and not is_reparse:
+                with os.scandir(actual_path) as entries:
+                    names = [entry.name for entry in entries]
+                for name in names:
+                    remove_entry(Path(actual_path) / name, allowed_root)
+
+            basic.FileAttributes &= ~_WINDOWS_FILE_ATTRIBUTE_READONLY
+            if basic.FileAttributes == 0:
+                basic.FileAttributes = _WINDOWS_FILE_ATTRIBUTE_NORMAL
+            if not set_file_info(handle, 0, ctypes.byref(basic), ctypes.sizeof(basic)):
+                raise_last_error("Could not clear the read-only staging attribute.")
+
+            disposition = FileDispositionInfo(True)
+            if not set_file_info(handle, 4, ctypes.byref(disposition), ctypes.sizeof(disposition)):
+                raise_last_error("Could not remove a source staging entry.")
+        finally:
+            close_handle(handle)
+
+    expected_root = normalize(os.path.abspath(staging_root))
+    remove_entry(path, expected_root, is_root=root_entry)
 
 
 def _open_posix_directory(path: Path) -> int:
@@ -847,7 +937,7 @@ class SourceService:
                 return True
             if not os.path.lexists(stage_dir):
                 return True
-            _remove_staging_entry(stage_dir, stage_dir)
+            _remove_staging_entry(stage_dir, stage_dir, root_entry=True)
             if os.path.lexists(stage_dir):
                 raise OSError("Source staging artifacts remain after cleanup.")
             return True

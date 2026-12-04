@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app.core.actors import Actor
 from app.core.errors import DomainError
 from app.core.ids import new_ulid
+from app.ingestion import service as service_module
 from app.ingestion.upload import is_read_only, set_read_only
 from app.main import create_app
 from app.projects.models import ProjectCreate
@@ -91,6 +92,54 @@ def test_cleanup_unlinks_reparse_point_without_touching_its_target(
         assert sentinel.read_bytes() == b"outside data"
 
 
+@pytest.mark.skipif(os.name != "nt", reason="This race regression covers Windows junction cleanup.")
+def test_cleanup_race_does_not_follow_replaced_directory_junction(
+    tmp_path: Path,
+    settings_factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app = create_app(settings_factory(workspace_dir=tmp_path / "workspace"))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    sentinel = outside / "keep.csv"
+    sentinel.write_bytes(b"outside data")
+
+    with TestClient(app, base_url="http://127.0.0.1:8000"):
+        project = app.state.project_service.create(ProjectCreate(name="Cleanup race"), Actor())
+        source_id = new_ulid()
+        owned = app.state.workspace.staging_dir(project.id, source_id)
+        nested = owned / "nested"
+        nested.mkdir(parents=True)
+        (nested / "payload").write_bytes(b"staged payload")
+        backup = owned / "nested-original"
+        real_scandir = os.scandir
+        swapped = False
+
+        def replace_before_scan(path: str | os.PathLike[str]):
+            nonlocal swapped
+            if not swapped and Path(path).name == nested.name:
+                os.rename(nested, backup)
+                if not _create_directory_link(nested, outside):
+                    os.rename(backup, nested)
+                    pytest.skip("The environment cannot create a directory junction.")
+                swapped = True
+            return real_scandir(path)
+
+        monkeypatch.setattr(service_module.os, "scandir", replace_before_scan)
+        assert app.state.source_service._cleanup_staging(project.id, source_id) is False
+        assert swapped
+        assert sentinel.read_bytes() == b"outside data"
+
+        monkeypatch.setattr(service_module.os, "scandir", real_scandir)
+        if nested.exists():
+            os.rmdir(nested)
+        if backup.exists():
+            os.rename(backup, nested)
+        assert app.state.source_service._cleanup_staging(project.id, source_id) is True
+        assert not owned.exists()
+        assert sentinel.read_bytes() == b"outside data"
+
+
 def test_cleanup_reports_failure_when_source_staging_remains(
     tmp_path: Path,
     settings_factory: Any,
@@ -104,20 +153,19 @@ def test_cleanup_reports_failure_when_source_staging_remains(
         stage_dir = app.state.workspace.staging_dir(project.id, source_id)
         payload = stage_dir / "payload"
         _make_read_only(payload, b"cannot remove")
-        real_unlink = os.unlink
+        real_scandir = os.scandir
         stage_identity = (stage_dir.stat().st_dev, stage_dir.stat().st_ino)
 
-        def fail_owned_payload(path: str | os.PathLike[str], *args: Any, **kwargs: Any) -> None:
-            targeted = Path(path) == payload
-            descriptor = kwargs.get("dir_fd")
-            if not targeted and Path(path) == Path(payload.name) and descriptor is not None:
-                parent = os.fstat(descriptor)
+        def fail_owned_scan(path: Any) -> Any:
+            targeted = os.name == "nt" and Path(path) == stage_dir
+            if os.name != "nt" and isinstance(path, int):
+                parent = os.fstat(path)
                 targeted = (parent.st_dev, parent.st_ino) == stage_identity
             if targeted:
                 raise PermissionError("simulated removal failure")
-            real_unlink(path, *args, **kwargs)
+            return real_scandir(path)
 
-        monkeypatch.setattr("app.ingestion.service.os.unlink", fail_owned_payload)
+        monkeypatch.setattr(service_module.os, "scandir", fail_owned_scan)
         with caplog.at_level(logging.ERROR, logger="xagenticdb"):
             assert app.state.source_service._cleanup_staging(project.id, source_id) is False
 
