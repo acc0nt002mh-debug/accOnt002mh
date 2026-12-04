@@ -31,13 +31,20 @@ _AUDIT_PAYLOAD_FIELDS = frozenset(
     }
 )
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-_PROJECT_DETAIL_KEYS: dict[str, frozenset[str]] = {
+_AUDIT_DETAIL_KEYS: dict[str, frozenset[str]] = {
     "project.created": frozenset({"project_id"}),
     "project.updated": frozenset({"project_id"}),
     "project.archived": frozenset({"project_id"}),
     "project.unarchived": frozenset({"project_id"}),
+    "source.receive_started": frozenset({"source_id"}),
+    "source.stored": frozenset(
+        {"source_id", "sha256", "size_bytes", "detected_format", "duplicate_of"}
+    ),
+    "source.failed": frozenset({"source_id", "code"}),
 }
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+_SAFE_CODE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
+_SOURCE_FORMATS = frozenset({"csv", "tsv", "ndjson", "parquet", "xlsx", "unknown"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,16 +67,26 @@ def audit_digest(event: dict[str, Any], previous_hash_hex: str) -> str:
 
 
 def _validate_details(action: str, details: dict[str, Any] | None) -> dict[str, Any]:
-    if action not in _PROJECT_DETAIL_KEYS:
-        raise ValueError("Audit action is not allowed in Phase 1A.1.")
+    if action not in _AUDIT_DETAIL_KEYS:
+        raise ValueError("Audit action is not allowed.")
     values = {} if details is None else details
-    if type(values) is not dict or not set(values).issubset(_PROJECT_DETAIL_KEYS[action]):
+    if type(values) is not dict or not set(values).issubset(_AUDIT_DETAIL_KEYS[action]):
         raise ValueError("Audit details contain fields not allowed for this action.")
     for key, value in values.items():
-        if key == "project_id" and (
-            type(value) is not str or not _SAFE_ID.fullmatch(value) or len(value) > 256
+        if (
+            key in {"project_id", "source_id", "duplicate_of"}
+            and value is not None
+            and (type(value) is not str or not _SAFE_ID.fullmatch(value) or len(value) > 256)
         ):
-            raise ValueError("Audit project details must contain safe IDs only.")
+            raise ValueError("Audit details must contain safe IDs only.")
+        if key == "sha256" and (type(value) is not str or not _HASH_PATTERN.fullmatch(value)):
+            raise ValueError("Audit source details must contain a valid SHA-256 digest.")
+        if key == "size_bytes" and (type(value) is not int or value < 0):
+            raise ValueError("Audit source sizes must be non-negative integers.")
+        if key == "detected_format" and (type(value) is not str or value not in _SOURCE_FORMATS):
+            raise ValueError("Audit source format is invalid.")
+        if key == "code" and (type(value) is not str or not _SAFE_CODE.fullmatch(value)):
+            raise ValueError("Audit failure codes must be safe identifiers.")
     canonical_bytes(values)
     return values
 
@@ -108,6 +125,16 @@ class AuditService:
         if not object_type or len(object_type) > 128:
             raise ValueError("Audit object type is invalid.")
         checked_details = _validate_details(action, details)
+        if action.startswith("project."):
+            if object_type != "project" or project_id != object_id:
+                raise ValueError("Project audit events must identify their project object.")
+        else:
+            if (
+                object_type != "source_file"
+                or project_id is None
+                or checked_details.get("source_id") != object_id
+            ):
+                raise ValueError("Source audit events must identify their source and project.")
         tip = self.repository.tip(connection)
         previous_hash = tip[1] if tip is not None else _GENESIS_HASH
         sequence = tip[0] + 1 if tip is not None else 1
@@ -165,8 +192,9 @@ class AuditService:
                 or type(row["prev_hash"]) is not str
                 or type(row["hash"]) is not str
                 or row["actor_kind"] not in ("user", "agent", "system")
-                or row["action"] not in _PROJECT_DETAIL_KEYS
-                or row["object_type"] != "project"
+                or row["action"] not in _AUDIT_DETAIL_KEYS
+                or row["object_type"]
+                != ("project" if str(row["action"]).startswith("project.") else "source_file")
             ):
                 return ChainVerification(ok=False, first_bad_seq=sequence)
             if row["prev_hash"] != previous_hash:
@@ -182,6 +210,11 @@ class AuditService:
                 if type(details) is not dict:
                     return ChainVerification(ok=False, first_bad_seq=sequence)
                 _validate_details(str(row["action"]), details)
+                if str(row["action"]).startswith("project."):
+                    if row["project_id"] != row["object_id"]:
+                        return ChainVerification(ok=False, first_bad_seq=sequence)
+                elif row["project_id"] is None or details.get("source_id") != row["object_id"]:
+                    return ChainVerification(ok=False, first_bad_seq=sequence)
                 event_values: dict[str, Any] = {
                     "seq": sequence,
                     "id": row["id"],

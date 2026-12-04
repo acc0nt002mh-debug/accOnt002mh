@@ -9,6 +9,9 @@ AuditAction = Literal[
     "project.updated",
     "project.archived",
     "project.unarchived",
+    "source.receive_started",
+    "source.stored",
+    "source.failed",
 ]
 
 
