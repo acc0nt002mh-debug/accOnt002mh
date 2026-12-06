@@ -29,7 +29,8 @@ function RuntimeDetails({ info }: { info: SystemInfoResponse }) {
           <Detail label="DuckDB" value={info.duckdb} />
           <Detail label="PyArrow" value={info.pyarrow} />
           <Detail label="LLM mode" value={info.llm_mode} />
-          <Detail label="Maximum upload size" value={formatBytes(info.limits.max_upload_bytes)} />
+          <Detail label="Browser Upload" value={formatBytes(info.limits.max_upload_bytes)} />
+          <Detail label="Local Import" value={formatBytes(info.limits.sync_import_max_bytes)} />
           <Detail label="Maximum rows per page" value={info.limits.max_rows_page} />
           <Detail label="Sniff sample rows" value={info.limits.sniff_sample_rows} />
         </dl>

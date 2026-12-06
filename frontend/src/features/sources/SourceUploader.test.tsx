@@ -88,6 +88,14 @@ beforeEach(() => {
 });
 
 describe("SourceUploader", () => {
+  it("does not announce an upload while the idle button is disabled", () => {
+    renderUploader();
+    const uploadButton = screen.getByRole("button", { name: "Upload source" });
+    expect(uploadButton).toBeDisabled();
+    expect(uploadButton).toHaveAttribute("aria-busy", "false");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("shows upload progress and the persisted response", async () => {
     const user = userEvent.setup();
     renderUploader();
@@ -100,11 +108,19 @@ describe("SourceUploader", () => {
     expect(xhr.url).toContain("/api/v1/projects/");
     expect(xhr.requestHeaders.get("X-XADB-Client")).toBe("web");
     expect(xhr.sentBody).toBeInstanceOf(FormData);
+    expect(screen.getByRole("button", { name: "Uploading..." })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
 
     act(() => xhr.reportProgress(50, 100));
     expect(screen.getByLabelText("Upload progress: 50%")).toHaveAttribute("value", "50");
     act(() => xhr.respond(201, source));
     expect(await screen.findByText("upload.csv was added to Sources.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload source" })).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
   });
 
   it("aborts the active XHR and reports cancellation without treating it as an API error", async () => {

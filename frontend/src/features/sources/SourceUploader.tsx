@@ -85,7 +85,12 @@ export function SourceUploader({ pid, disabled = false, onUploaded }: SourceUplo
           type="file"
         />
         <div className="source-uploader__actions">
-          <button className="button" disabled={disabled || !file || upload.isPending} type="submit">
+          <button
+            aria-busy={upload.isPending}
+            className="button"
+            disabled={disabled || !file || upload.isPending}
+            type="submit"
+          >
             {upload.isPending ? "Uploading..." : "Upload source"}
           </button>
           {upload.isPending ? (

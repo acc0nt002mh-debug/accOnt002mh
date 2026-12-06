@@ -268,7 +268,7 @@ class ProjectService:
 
                 action: AuditAction = "project.updated"
                 if status_changed and requested_status == "archived":
-                    if self.active_work_provider.has_active_work(project_id):
+                    if self.active_work_provider.has_active_work(connection, project_id):
                         raise DomainError(
                             "PROJECT_HAS_ACTIVE_JOBS",
                             "The project has active work and cannot be archived yet.",

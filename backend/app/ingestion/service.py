@@ -22,6 +22,7 @@ from app.core.actors import Actor, AuditAction
 from app.core.canonical_json import canonical_bytes, loads
 from app.core.clock import Clock, SystemClock, utc_timestamp
 from app.core.errors import DomainError
+from app.core.file_lock import FileLockTimeout, advisory_file_lock
 from app.core.hashing import HashResult, PayloadTooLargeError, sha256_stream
 from app.core.ids import new_ulid
 from app.core.paths import (
@@ -59,7 +60,7 @@ from app.projects.models import (
     WorkflowStageState,
 )
 from app.projects.repository import ProjectRepository
-from app.storage.commit import StagedCommit
+from app.storage.commit import StagedCommit, StagedCommitFinalizationError
 from app.storage.sqlite import Database
 from app.storage.workspace import Workspace
 
@@ -195,6 +196,7 @@ def _remove_staging_entry(
     staging_root: Path,
     *,
     root_entry: bool = False,
+    file_only: bool = False,
 ) -> None:
     if os.name != "nt":
         raise OSError("Handle-based staging cleanup is only available on Windows.")
@@ -262,7 +264,13 @@ def _remove_staging_entry(
         code = ctypes.get_last_error()
         raise OSError(code, message)
 
-    def remove_entry(entry_path: Path, allowed_root: str, *, is_root: bool = False) -> None:
+    def remove_entry(
+        entry_path: Path,
+        allowed_root: str,
+        *,
+        is_root: bool = False,
+        only_file: bool = False,
+    ) -> None:
         access = 0x00010000 | 0x00000080 | 0x00000100  # DELETE, READ_ATTRIBUTES, WRITE_ATTRIBUTES
         share = 0x1 | 0x2 | 0x4  # read, write, and delete sharing
         open_existing = 3
@@ -294,6 +302,9 @@ def _remove_staging_entry(
             is_reparse = bool(attributes & _WINDOWS_FILE_ATTRIBUTE_REPARSE_POINT)
             is_directory = bool(attributes & _WINDOWS_FILE_ATTRIBUTE_DIRECTORY)
 
+            if only_file and (is_directory or is_reparse):
+                raise OSError("Refusing to remove a non-file source artifact.")
+
             if is_directory and not is_reparse:
                 with os.scandir(actual_path) as entries:
                     names = [entry.name for entry in entries]
@@ -313,7 +324,7 @@ def _remove_staging_entry(
             close_handle(handle)
 
     expected_root = normalize(os.path.abspath(staging_root))
-    remove_entry(path, expected_root, is_root=root_entry)
+    remove_entry(path, expected_root, is_root=root_entry, only_file=file_only)
 
 
 def _open_posix_directory(path: Path) -> int:
@@ -346,8 +357,38 @@ def _open_posix_directory(path: Path) -> int:
             os.close(descriptor)
 
 
-def _remove_staging_entry_at(parent_descriptor: int, name: str) -> None:
+def _remove_staging_entry_at(
+    parent_descriptor: int,
+    name: str,
+    *,
+    file_only: bool = False,
+) -> None:
     metadata = os.stat(name, dir_fd=parent_descriptor, follow_symlinks=False)
+    if file_only:
+        if not stat.S_ISREG(metadata.st_mode):
+            raise OSError("Refusing to remove a non-file source artifact.")
+        nofollow_flag = getattr(os, "O_NOFOLLOW", None)
+        if not isinstance(nofollow_flag, int) or os.open not in os.supports_dir_fd:
+            raise OSError("Safe source artifact cleanup is unavailable on this system.")
+        descriptor = os.open(
+            name,
+            os.O_RDONLY
+            | getattr(os, "O_CLOEXEC", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | nofollow_flag,
+            dir_fd=parent_descriptor,
+        )
+        try:
+            opened = os.fstat(descriptor)
+            if not stat.S_ISREG(opened.st_mode) or (opened.st_dev, opened.st_ino) != (
+                metadata.st_dev,
+                metadata.st_ino,
+            ):
+                raise OSError("The source artifact changed during cleanup.")
+            os.unlink(name, dir_fd=parent_descriptor)
+        finally:
+            os.close(descriptor)
+        return
     if stat.S_ISLNK(metadata.st_mode):
         os.unlink(name, dir_fd=parent_descriptor)
         return
@@ -379,6 +420,20 @@ def _remove_staging_entry_at(parent_descriptor: int, name: str) -> None:
     finally:
         os.close(descriptor)
     os.rmdir(name, dir_fd=parent_descriptor)
+
+
+def _remove_final_file(path: Path) -> None:
+    if os.name == "nt":
+        _remove_staging_entry(path, path.parent, file_only=True)
+        return
+    if os.name == "posix":
+        parent_descriptor = _open_posix_directory(path.parent)
+        try:
+            _remove_staging_entry_at(parent_descriptor, path.name, file_only=True)
+        finally:
+            os.close(parent_descriptor)
+        return
+    raise OSError("Safe source artifact cleanup is unavailable on this system.")
 
 
 def _staging_parent_is_safe(path: Path) -> bool:
@@ -417,6 +472,28 @@ class SourceService:
         self.project_repository = project_repository or ProjectRepository()
         self.idempotency_store = idempotency_store or IdempotencyStore(clock=self.clock)
 
+    @contextmanager
+    def _project_ingestion_lock(self, project_id: str) -> Iterator[None]:
+        try:
+            lock_path = self.workspace.project_ingestion_lock_path(project_id)
+        except ValueError:
+            raise DomainError(
+                "PROJECT_NOT_FOUND",
+                "The requested project was not found.",
+                status_code=404,
+            ) from None
+        try:
+            with _LOCKS.hold(("project-ingestion", project_id)):
+                with advisory_file_lock(lock_path):
+                    yield
+        except FileLockTimeout:
+            raise DomainError(
+                "DATABASE_BUSY",
+                "Source intake for this Project is busy. Retry the request.",
+                status_code=503,
+                retryable=True,
+            ) from None
+
     def receive_upload(
         self,
         project_id: str,
@@ -427,15 +504,17 @@ class SourceService:
     ) -> SourceOut:
         del declared_size  # The byte limit is enforced on the stream, not Content-Length.
         active_actor = actor or Actor()
-        result = self._receive(
-            project_id,
-            stream,
-            filename,
-            "upload",
-            max_bytes=self.settings.max_upload_bytes,
-            actor=active_actor,
-            idempotency=None,
-        )
+        with self._project_ingestion_lock(project_id):
+            self._recover_receiving_for_project_locked(project_id)
+            result = self._receive(
+                project_id,
+                stream,
+                filename,
+                "upload",
+                max_bytes=self.settings.max_upload_bytes,
+                actor=active_actor,
+                idempotency=None,
+            )
         if result.source is None:
             raise RuntimeError("A successful upload did not return its stored source.")
         return result.source
@@ -452,19 +531,22 @@ class SourceService:
         if idempotency is not None:
             checked_key = validate_idempotency_key(idempotency.key)
             idempotency = idempotency.model_copy(update={"key": checked_key})
-            lock_key = ("idempotency", checked_key, idempotency.method, idempotency.path)
-        else:
-            lock_key = None
-
-        if lock_key is None:
-            return self._import_path(project_id, command, active_actor, idempotency=None)
-        with _LOCKS.hold(lock_key):
-            if idempotency is None:
-                raise RuntimeError("An idempotency lock has no request context.")
-            replay = self._lookup_idempotency(idempotency)
-            if replay is not None:
-                return replay
-            return self._import_path(project_id, command, active_actor, idempotency=idempotency)
+        with self._project_ingestion_lock(project_id):
+            if idempotency is not None:
+                replay = self._lookup_idempotency(idempotency)
+                if replay is not None:
+                    return replay
+            self._recover_receiving_for_project_locked(project_id)
+            if idempotency is not None:
+                replay = self._lookup_idempotency(idempotency)
+                if replay is not None:
+                    return replay
+            return self._import_path(
+                project_id,
+                command,
+                active_actor,
+                idempotency=idempotency,
+            )
 
     def _lookup_idempotency(self, context: IdempotencyContext) -> ImportPathResult | None:
         try:
@@ -573,7 +655,10 @@ class SourceService:
             ) from None
         stage_path = stage_dir / "payload"
         file_ready = False
+        final_artifact_created = False
+        final_artifact_cleanup_pending = False
         intent_created = False
+        manifest: _CompletedSource | None = None
         try:
             self._begin_receive(
                 project_id,
@@ -598,10 +683,31 @@ class SourceService:
             )
             self._complete_manifest(stage_dir, manifest, stage_path)
             with _LOCKS.hold(("content", project_id, hash_result.sha256)):
-                manifest = self._finalize_filesystem(stage_dir, manifest, stage_path)
-                file_ready = True
-                source, response_body = self._store_completed(manifest, actor)
-            self._cleanup_staging(project_id, source_id)
+                try:
+                    if manifest is None:
+                        raise RuntimeError("The source completion manifest was not created.")
+                    manifest, final_artifact_created = self._finalize_filesystem(
+                        stage_dir, manifest, stage_path
+                    )
+                    file_ready = True
+                    source, response_body, stored_rel_path = self._store_completed(manifest, actor)
+                    if stored_rel_path != manifest.stored_rel_path:
+                        final_artifact_cleanup_pending = not (
+                            self._cleanup_unreferenced_final_artifact(manifest)
+                        )
+                except Exception as finalization_error:
+                    if isinstance(finalization_error, StagedCommitFinalizationError) or (
+                        final_artifact_created
+                        and isinstance(finalization_error, DomainError)
+                        and finalization_error.code == "PROJECT_ARCHIVED"
+                    ):
+                        if manifest is not None:
+                            final_artifact_cleanup_pending = not (
+                                self._cleanup_unreferenced_final_artifact(manifest)
+                            )
+                    raise
+            if not final_artifact_cleanup_pending:
+                self._cleanup_staging(project_id, source_id)
             return ImportPathResult(
                 source=source,
                 response_body=response_body,
@@ -613,7 +719,8 @@ class SourceService:
                 or (isinstance(error, DomainError) and error.code == "PROJECT_ARCHIVED")
             ):
                 self._mark_failed(project_id, source_id, _failure_code(error), actor)
-                self._cleanup_staging(project_id, source_id)
+                if not final_artifact_cleanup_pending:
+                    self._cleanup_staging(project_id, source_id)
             if isinstance(error, DomainError):
                 raise
             if isinstance(error, (PayloadTooLargeError, ImportFileTooLargeError)):
@@ -654,6 +761,9 @@ class SourceService:
                 "The backend could not complete source intake.",
                 status_code=500,
             ) from None
+
+    def has_active_work(self, connection: sqlite3.Connection, project_id: str) -> bool:
+        return self.repository.has_active_work(connection, project_id)
 
     def _begin_receive(
         self,
@@ -759,7 +869,8 @@ class SourceService:
         stage_dir: Path,
         manifest: _CompletedSource,
         staged_path: Path,
-    ) -> _CompletedSource:
+    ) -> tuple[_CompletedSource, bool]:
+        final_artifact_created = False
         final_path = self._resolve_final_path(manifest)
         with self.database.connection() as connection:
             duplicate = self.repository.stored_by_hash(
@@ -794,20 +905,65 @@ class SourceService:
             if not is_read_only(final_path):
                 set_read_only(final_path)
         elif staged_path.is_file():
-            final_path = StagedCommit(staged_path).finalize(final_path)
+            try:
+                final_path = StagedCommit(staged_path).finalize(final_path)
+                final_artifact_created = True
+            except FileExistsError:
+                # Another process may have won the atomic hard-link race after
+                # our existence check. Reuse only the exact immutable bytes.
+                if not final_path.is_file():
+                    raise
+                self._require_hash_match(final_path, manifest)
+                if not is_read_only(final_path):
+                    set_read_only(final_path)
         else:
             raise FileNotFoundError("The completed source file is unavailable.")
-        return manifest
+        return manifest, final_artifact_created
 
     def _store_completed(
         self,
         manifest: _CompletedSource,
         actor: Actor,
-    ) -> tuple[SourceOut, str | None]:
+    ) -> tuple[SourceOut, str | None, str]:
         final_path = self._resolve_final_path(manifest)
         self._require_hash_match(final_path, manifest)
         try:
             with self.database.unit_of_work() as connection:
+                existing = self.repository.get(connection, manifest.source_id)
+                if existing is None or existing["project_id"] != manifest.project_id:
+                    raise RuntimeError("The source intent is unavailable in its transaction.")
+                if existing["status"] == "stored":
+                    if (
+                        existing["original_name"] != manifest.original_name
+                        or existing["size_bytes"] != manifest.size_bytes
+                        or existing["sha256"] != manifest.sha256
+                        or existing["detected_format"] != manifest.detected_format
+                    ):
+                        raise RuntimeError(
+                            "The stored source does not match its recovery manifest."
+                        )
+                    stored_rel_path = str(existing["stored_rel_path"])
+                    stored_path = self._resolve_stored_path(manifest.project_id, stored_rel_path)
+                    self._require_hash_match(stored_path, manifest)
+                    source = source_out(existing)
+                    cached_response_body = None
+                    if manifest.idempotency is not None:
+                        record = self.idempotency_store.lookup(
+                            connection,
+                            key=manifest.idempotency.key,
+                            method=manifest.idempotency.method,
+                            path=manifest.idempotency.path,
+                            request_body=manifest.idempotency.request_body,
+                        )
+                        if record is not None:
+                            cached_response_body = record.response_body
+                    return source, cached_response_body, stored_rel_path
+                if existing["status"] != "receiving":
+                    raise DomainError(
+                        "SOURCE_NOT_RECEIVING",
+                        "The source intake is no longer available for finalization.",
+                        status_code=409,
+                    )
                 self._require_project_active_in_transaction(connection, manifest.project_id)
                 duplicate = self.repository.stored_by_hash(
                     connection, manifest.project_id, manifest.sha256
@@ -857,7 +1013,7 @@ class SourceService:
                         response_status=201,
                         response_body=response_body,
                     )
-                return source, response_body
+                return source, response_body, stored_rel_path
         except sqlite3.Error as error:
             raise_sqlite_error(error)
 
@@ -947,6 +1103,44 @@ class SourceService:
                 _LOGGER.error("Source staging artifacts remain (source_id=%s).", source_id)
             return False
 
+    def _cleanup_unreferenced_final_artifact(self, manifest: _CompletedSource) -> bool:
+        try:
+            final_path = self._resolve_final_path(manifest)
+            raw_path = self.workspace.root / Path(manifest.stored_rel_path)
+            if raw_path.is_symlink():
+                _LOGGER.error(
+                    "Refusing to clean a symlinked source artifact (source_id=%s).",
+                    manifest.source_id,
+                )
+                return False
+            if not final_path.exists():
+                return True
+            if not self._matches_file(final_path, manifest):
+                _LOGGER.error(
+                    "Refusing to clean a source artifact that does not match its manifest "
+                    "(source_id=%s).",
+                    manifest.source_id,
+                )
+                return False
+            stored_rel_path = self.workspace.relative_path(final_path)
+            with self.database.unit_of_work() as connection:
+                if self.repository.stored_path_is_referenced(connection, stored_rel_path):
+                    return True
+                if raw_path.is_symlink() or not self._matches_file(final_path, manifest):
+                    _LOGGER.error(
+                        "Source artifact changed while cleanup was pending (source_id=%s).",
+                        manifest.source_id,
+                    )
+                    return False
+                _remove_final_file(final_path)
+            return True
+        except Exception:
+            _LOGGER.exception(
+                "Could not clean an unreferenced source artifact (source_id=%s).",
+                manifest.source_id,
+            )
+            return False
+
     def _resolve_final_path(self, manifest: _CompletedSource) -> Path:
         try:
             candidate = self.workspace.resolve_relative(manifest.stored_rel_path)
@@ -1002,45 +1196,134 @@ class SourceService:
     def recover_interrupted(self) -> None:
         try:
             with self.database.connection() as connection:
-                receiving = list(self.repository.receiving(connection))
-                terminal = connection.execute(
-                    "SELECT project_id, id FROM source_files WHERE status IN ('stored', 'failed')"
+                project_ids = connection.execute(
+                    "SELECT DISTINCT project_id FROM source_files "
+                    "WHERE status IN ('receiving', 'stored', 'failed') ORDER BY project_id"
                 ).fetchall()
         except sqlite3.Error as error:
             raise_sqlite_error(error)
 
-        for row in receiving:
-            project_id = str(row["project_id"])
-            source_id = str(row["id"])
-            stage_dir = self.workspace.staging_dir(project_id, source_id)
+        for project_row in project_ids:
+            project_id = str(project_row["project_id"])
             try:
-                manifest = self._read_manifest(stage_dir)
-                if (
-                    manifest.source_id != source_id
-                    or manifest.project_id != project_id
-                    or manifest.original_name != row["original_name"]
-                    or manifest.imported_via != row["imported_via"]
-                ):
-                    raise ValueError("The source completion manifest does not match its intent.")
-                with _LOCKS.hold(("content", project_id, manifest.sha256)):
-                    staged_path = stage_dir / "payload"
-                    manifest = self._finalize_filesystem(stage_dir, manifest, staged_path)
-                    self._store_completed(manifest, Actor(kind="system"))
+                with self._project_ingestion_lock(project_id):
+                    self._recover_project_locked(project_id)
             except DomainError as error:
-                if error.code in {"DATABASE_BUSY", "INTERNAL_ERROR"}:
+                if error.code != "DATABASE_BUSY":
                     raise
-                self._mark_failed(project_id, source_id, _failure_code(error), Actor(kind="system"))
-                self._cleanup_staging(project_id, source_id)
+                _LOGGER.warning(
+                    "Skipping source recovery while Project intake is active (project_id=%s).",
+                    project_id,
+                )
+
+    def _recovery_rows(self, project_id: str, *, terminal: bool) -> Iterator[sqlite3.Row]:
+        last_id = ""
+        while True:
+            try:
+                with self.database.connection() as connection:
+                    if terminal:
+                        rows = connection.execute(
+                            "SELECT project_id, id, status FROM source_files "
+                            "WHERE project_id = ? AND status IN ('stored', 'failed') "
+                            "AND id > ? ORDER BY id LIMIT 100",
+                            (project_id, last_id),
+                        ).fetchall()
+                    else:
+                        rows = connection.execute(
+                            "SELECT * FROM source_files WHERE project_id = ? "
+                            "AND status = 'receiving' AND id > ? ORDER BY id LIMIT 100",
+                            (project_id, last_id),
+                        ).fetchall()
             except sqlite3.Error as error:
                 raise_sqlite_error(error)
-            except (OSError, ValueError, TypeError, KeyError) as error:
-                self._mark_failed(project_id, source_id, _failure_code(error), Actor(kind="system"))
+            if not rows:
+                return
+            last_id = str(rows[-1]["id"])
+            yield from rows
+
+    def _recover_receiving_for_project_locked(self, project_id: str) -> None:
+        for row in self._recovery_rows(project_id, terminal=False):
+            self._recover_receiving_row(row)
+
+    def _recover_project_locked(self, project_id: str) -> None:
+        self._recover_receiving_for_project_locked(project_id)
+        for row in self._recovery_rows(project_id, terminal=True):
+            self._cleanup_terminal_source(row)
+
+    def _recover_receiving_row(self, row: sqlite3.Row) -> None:
+        project_id = str(row["project_id"])
+        source_id = str(row["id"])
+        stage_dir = self.workspace.staging_dir(project_id, source_id)
+        final_artifact_cleanup_pending = False
+        try:
+            manifest = self._read_manifest(stage_dir)
+            if (
+                manifest.source_id != source_id
+                or manifest.project_id != project_id
+                or manifest.original_name != row["original_name"]
+                or manifest.imported_via != row["imported_via"]
+            ):
+                raise ValueError("The source completion manifest does not match its intent.")
+            with _LOCKS.hold(("content", project_id, manifest.sha256)):
+                final_artifact_created = False
+                staged_path = stage_dir / "payload"
+                try:
+                    manifest, final_artifact_created = self._finalize_filesystem(
+                        stage_dir, manifest, staged_path
+                    )
+                    _, _, stored_rel_path = self._store_completed(manifest, Actor(kind="system"))
+                    if stored_rel_path != manifest.stored_rel_path:
+                        final_artifact_cleanup_pending = not (
+                            self._cleanup_unreferenced_final_artifact(manifest)
+                        )
+                except Exception as finalization_error:
+                    terminal_failure = isinstance(
+                        finalization_error, (OSError, ValueError, TypeError, KeyError)
+                    ) or (
+                        isinstance(finalization_error, DomainError)
+                        and finalization_error.code not in {"DATABASE_BUSY", "INTERNAL_ERROR"}
+                    )
+                    if isinstance(finalization_error, StagedCommitFinalizationError) or (
+                        final_artifact_created and terminal_failure
+                    ):
+                        final_artifact_cleanup_pending = not (
+                            self._cleanup_unreferenced_final_artifact(manifest)
+                        )
+                    raise
+        except DomainError as error:
+            if error.code in {"DATABASE_BUSY", "INTERNAL_ERROR"}:
+                raise
+            self._mark_failed(project_id, source_id, _failure_code(error), Actor(kind="system"))
+            if not final_artifact_cleanup_pending:
                 self._cleanup_staging(project_id, source_id)
-            else:
+        except sqlite3.Error as error:
+            raise_sqlite_error(error)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            self._mark_failed(project_id, source_id, _failure_code(error), Actor(kind="system"))
+            if not final_artifact_cleanup_pending:
+                self._cleanup_staging(project_id, source_id)
+        else:
+            if not final_artifact_cleanup_pending:
                 self._cleanup_staging(project_id, source_id)
 
-        for row in terminal:
-            self._cleanup_staging(str(row["project_id"]), str(row["id"]))
+    def _cleanup_terminal_source(self, row: sqlite3.Row) -> None:
+        project_id = str(row["project_id"])
+        source_id = str(row["id"])
+        stage_dir = self.workspace.staging_dir(project_id, source_id)
+        if (stage_dir / _COMPLETE_FILE).exists():
+            try:
+                manifest = self._read_manifest(stage_dir)
+                if manifest.source_id != source_id or manifest.project_id != project_id:
+                    raise ValueError("The source completion manifest does not match its intent.")
+            except (OSError, ValueError, TypeError, KeyError):
+                _LOGGER.exception(
+                    "Could not verify pending source artifact cleanup (source_id=%s).",
+                    source_id,
+                )
+                return
+            if not self._cleanup_unreferenced_final_artifact(manifest):
+                return
+        self._cleanup_staging(project_id, source_id)
 
     def _matches_file(self, path: Path, manifest: _CompletedSource) -> bool:
         if not path.is_file():

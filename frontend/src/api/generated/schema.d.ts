@@ -183,6 +183,8 @@ export interface components {
         LimitsOut: {
             /** Max Upload Bytes */
             max_upload_bytes: number;
+            /** Sync Import Max Bytes */
+            sync_import_max_bytes: number;
             /** Max Rows Page */
             max_rows_page: number;
             /** Sniff Sample Rows */
@@ -1198,7 +1200,10 @@ export interface operations {
     upload_project_source: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
             path: {
                 pid: string;
             };
@@ -1221,6 +1226,19 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description The request contains multiple Content-Type headers. */
+            400: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The request origin, fetch metadata, client header, or local path is not allowed. */
@@ -1345,9 +1363,11 @@ export interface operations {
     import_project_source_path: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description Optional idempotency key containing 1–128 ASCII characters. */
                 "Idempotency-Key"?: string | null;
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
             };
             path: {
                 pid: string;

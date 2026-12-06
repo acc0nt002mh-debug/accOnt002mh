@@ -1478,6 +1478,18 @@
               "type": "string",
               "title": "Pid"
             }
+          },
+          {
+            "name": "X-XADB-Client",
+            "in": "header",
+            "required": true,
+            "description": "Required for state-changing requests; the accepted value is web.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            }
           }
         ],
         "requestBody": {
@@ -1605,6 +1617,34 @@
           },
           "503": {
             "description": "The database is busy; retry the request.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "X-API-Version": {
+                "description": "API major version.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1"
+                  ]
+                }
+              },
+              "X-Request-ID": {
+                "description": "ULID identifying this request.",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request contains multiple Content-Type headers.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2096,6 +2136,18 @@
               "title": "Idempotency-Key"
             },
             "description": "Optional idempotency key containing 1–128 ASCII characters."
+          },
+          {
+            "name": "X-XADB-Client",
+            "in": "header",
+            "required": true,
+            "description": "Required for state-changing requests; the accepted value is web.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            }
           }
         ],
         "requestBody": {
@@ -2704,6 +2756,10 @@
             "type": "integer",
             "title": "Max Upload Bytes"
           },
+          "sync_import_max_bytes": {
+            "type": "integer",
+            "title": "Sync Import Max Bytes"
+          },
           "max_rows_page": {
             "type": "integer",
             "title": "Max Rows Page"
@@ -2717,6 +2773,7 @@
         "type": "object",
         "required": [
           "max_upload_bytes",
+          "sync_import_max_bytes",
           "max_rows_page",
           "sniff_sample_rows"
         ],

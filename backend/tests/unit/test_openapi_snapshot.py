@@ -57,6 +57,10 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         operation = snapshot["paths"][path][method]
         assert operation["operationId"] == operation_id
 
+    upload_responses = snapshot["paths"]["/api/v1/projects/{pid}/sources"]["post"]["responses"]
+    assert "400" in upload_responses
+    assert "multiple Content-Type headers" in upload_responses["400"]["description"]
+
     get_operations = [
         operation
         for path_item in snapshot["paths"].values()
@@ -115,20 +119,24 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         "name": "X-XADB-Client",
         "in": "header",
     }
-    write_operations = (
-        ("post", "/api/v1/projects"),
-        ("patch", "/api/v1/projects/{pid}"),
-    )
-    for method, path in write_operations:
-        operation_parameters = snapshot["paths"][path][method]["parameters"]
-        client_header = next(
+    write_methods = {"post", "put", "patch", "delete", "options", "head", "trace"}
+    write_operations = [
+        (method.lower(), path, operation)
+        for path, path_item in snapshot["paths"].items()
+        for method, operation in path_item.items()
+        if method.lower() in write_methods
+    ]
+    assert len(write_operations) == 4
+    for method, path, operation in write_operations:
+        operation_parameters = operation.get("parameters", [])
+        matches = [
             parameter
             for parameter in operation_parameters
             if {"name": parameter["name"], "in": parameter["in"]} == required_client_header
-        )
-        assert client_header["required"] is True
-        assert client_header["schema"]["enum"] == ["web"]
-
+        ]
+        assert len(matches) == 1, f"Missing runtime-required header on {method.upper()} {path}"
+        assert matches[0]["required"] is True
+        assert matches[0]["schema"]["enum"] == ["web"]
     for path_item in snapshot["paths"].values():
         for method, operation in path_item.items():
             if method.lower() == "get":

@@ -48,6 +48,11 @@ class Workspace:
     def quarantine_dir(self, project_id: str) -> Path:
         return self.project_dir(project_id) / "quarantine"
 
+    def project_ingestion_lock_path(self, project_id: str) -> Path:
+        if not _PROJECT_ID.fullmatch(project_id):
+            raise ValueError("Project ID is invalid.")
+        return self.root / "locks" / "project-ingestion" / f"{project_id}.lock"
+
     def relative_path(self, path: Path | str) -> str:
         candidate = Path(path).resolve()
         if not candidate.is_relative_to(self.root):

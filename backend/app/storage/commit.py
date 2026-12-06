@@ -9,6 +9,14 @@ from pathlib import Path
 _WINDOWS_SHARING_ERRORS = frozenset({5, 32, 33})
 
 
+class StagedCommitFinalizationError(OSError):
+    """A final hard link was created, but the staged commit could not finish."""
+
+    def __init__(self, final_path: Path) -> None:
+        super().__init__("The staged source could not be finalized.")
+        self.final_path = final_path
+
+
 def _is_windows_sharing_violation(error: OSError) -> bool:
     return os.name == "nt" and getattr(error, "winerror", None) in _WINDOWS_SHARING_ERRORS
 
@@ -45,11 +53,16 @@ class StagedCommit:
                     raise
                 time.sleep(self.initial_delay_seconds * (2**attempt))
             else:
-                # Windows refuses to unlink a read-only name. The final name is a
-                # hard link to the same file, so clear the bit, remove the staging
-                # name, then restore read-only mode on the committed name.
-                os.chmod(self.stage_path, stat.S_IREAD | stat.S_IWRITE)
-                self.stage_path.unlink()
-                os.chmod(final_path, stat.S_IREAD)
-                return final_path
+                try:
+                    # Windows refuses to unlink a read-only name. The final name is
+                    # a hard link to the same file, so clear the bit, remove the
+                    # staging name, then restore read-only mode on the committed name.
+                    os.chmod(self.stage_path, stat.S_IREAD | stat.S_IWRITE)
+                    self.stage_path.unlink()
+                    os.chmod(final_path, stat.S_IREAD)
+                    return final_path
+                except Exception as error:
+                    # The caller owns database reference checks and compensating
+                    # cleanup. Preserve the fact that this attempt created the link.
+                    raise StagedCommitFinalizationError(final_path) from error
         raise RuntimeError("The staged source could not be finalized.")

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
@@ -288,7 +289,9 @@ def test_archive_is_blocked_when_active_work_provider_reports_work(
     frozen_clock: Any,
 ) -> None:
     class BusyProvider:
-        def has_active_work(self, project_id: str) -> bool:
+        def has_active_work(self, connection: sqlite3.Connection, project_id: str) -> bool:
+            assert connection.in_transaction
+            assert project_id
             return True
 
     service = _service(

@@ -28,6 +28,7 @@ class LimitsOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     max_upload_bytes: int
+    sync_import_max_bytes: int
     max_rows_page: int
     sniff_sample_rows: int
 
@@ -103,6 +104,7 @@ def system_info(settings: SettingsDependency) -> SystemInfoOut:
         api_version=settings.api_version,
         limits=LimitsOut(
             max_upload_bytes=settings.max_upload_bytes,
+            sync_import_max_bytes=settings.sync_import_max_bytes,
             max_rows_page=settings.max_rows_page,
             sniff_sample_rows=settings.sniff_sample_rows,
         ),

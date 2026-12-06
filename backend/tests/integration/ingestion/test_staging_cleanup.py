@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+import stat
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -174,6 +175,43 @@ def test_cleanup_reports_failure_when_source_staging_remains(
         assert "Source staging artifacts remain" in caplog.text
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="This race regression covers POSIX artifact cleanup."
+)
+def test_final_artifact_cleanup_does_not_block_or_unlink_replaced_fifo(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parent = tmp_path / "originals"
+    parent.mkdir()
+    artifact = parent / "payload.csv"
+    artifact.write_bytes(b"synthetic artifact")
+    parent_descriptor = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    real_open = os.open
+    replaced = False
+
+    def replace_with_fifo(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+        nonlocal replaced
+        if path == artifact.name and kwargs.get("dir_fd") == parent_descriptor and not replaced:
+            artifact.unlink()
+            os.mkfifo(artifact)
+            replaced = True
+        return real_open(path, flags, *args, **kwargs)
+
+    try:
+        monkeypatch.setattr(service_module.os, "open", replace_with_fifo)
+        with pytest.raises(OSError, match="source artifact changed"):
+            service_module._remove_staging_entry_at(
+                parent_descriptor, artifact.name, file_only=True
+            )
+    finally:
+        os.close(parent_descriptor)
+
+    assert replaced
+    assert artifact.exists()
+    assert stat.S_ISFIFO(artifact.lstat().st_mode)
+
+
 def test_interrupted_terminal_cleanup_removes_read_only_artifacts_and_keeps_original(
     tmp_path: Path, settings_factory: Any
 ) -> None:
@@ -188,21 +226,36 @@ def test_interrupted_terminal_cleanup_removes_read_only_artifacts_and_keeps_orig
             assert stored_row is not None
             original_path = app.state.workspace.resolve_relative(stored_row["stored_rel_path"])
             original_bytes = original_path.read_bytes()
+            stored_manifest = service_module._CompletedSource(
+                version=1,
+                source_id=stored.id,
+                project_id=project.id,
+                original_name=stored_row["original_name"],
+                size_bytes=stored_row["size_bytes"],
+                sha256=stored_row["sha256"],
+                detected_format=stored_row["detected_format"],
+                imported_via=stored_row["imported_via"],
+                stored_rel_path=stored_row["stored_rel_path"],
+            )
 
         failed_id = new_ulid()
         app.state.source_service._begin_receive(
             project.id, failed_id, "failed.csv", "upload", Actor()
         )
         app.state.source_service._mark_failed(project.id, failed_id, "IO_ERROR", Actor())
-        for source_id in (stored.id, failed_id):
-            stage_dir = app.state.workspace.staging_dir(project.id, source_id)
-            _make_read_only(stage_dir / "payload", b"stale payload")
-            _make_read_only(stage_dir / "complete.json", b"stale manifest")
+        stored_stage = app.state.workspace.staging_dir(project.id, stored.id)
+        _make_read_only(stored_stage / "payload", b"stale payload")
+        app.state.source_service._write_manifest(stored_stage, stored_manifest)
+        failed_stage = app.state.workspace.staging_dir(project.id, failed_id)
+        _make_read_only(failed_stage / "payload", b"stale payload")
+        _make_read_only(failed_stage / "complete.json", b"corrupt manifest")
 
         app.state.source_service.recover_interrupted()
 
-        assert not app.state.workspace.staging_dir(project.id, stored.id).exists()
-        assert not app.state.workspace.staging_dir(project.id, failed_id).exists()
+        assert not stored_stage.exists()
+        assert failed_stage.is_dir()
+        assert (failed_stage / "complete.json").read_bytes() == b"corrupt manifest"
+        assert (failed_stage / "payload").read_bytes() == b"stale payload"
         assert original_path.read_bytes() == original_bytes
 
 

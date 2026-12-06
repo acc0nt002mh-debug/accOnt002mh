@@ -40,7 +40,9 @@ export function useUploadProjectSource(pid: string) {
   return useMutation({
     mutationFn: ({ file, ...options }: { file: File } & UploadOptions) =>
       uploadSourceWithProgress(pid, file, options),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      void invalidate().catch(() => undefined);
+    },
   });
 }
 
@@ -54,6 +56,8 @@ export function useImportProjectSourcePath(pid: string) {
       command: ImportPathIn;
       idempotencyKey: string;
     }) => importProjectSourcePath(pid, command, idempotencyKey),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      void invalidate().catch(() => undefined);
+    },
   });
 }

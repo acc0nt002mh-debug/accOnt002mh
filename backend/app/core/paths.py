@@ -196,11 +196,33 @@ def _normal_windows_path(value: str) -> str:
         value = "\\\\" + value[8:]
     elif value.startswith("\\\\?\\"):
         value = value[4:]
-    normalized = ntpath.normcase(ntpath.normpath(value))
+    # Keep component casing: Windows directories can opt into case-sensitive
+    # lookup, so normcase() would make a sibling such as `ImportRoot` appear to
+    # contain `importroot` when the two names identify different directories.
+    normalized = ntpath.normpath(value)
     _, tail = ntpath.splitdrive(normalized)
     if tail not in ("\\", "/"):
         normalized = normalized.rstrip("\\/")
     return normalized
+
+
+def _windows_path_is_beneath(root: str, candidate: str) -> bool:
+    root_drive, root_tail = ntpath.splitdrive(_normal_windows_path(root))
+    candidate_drive, candidate_tail = ntpath.splitdrive(_normal_windows_path(candidate))
+    if len(root_drive) == 2 and root_drive[1] == ":":
+        same_drive = root_drive.casefold() == candidate_drive.casefold()
+    else:
+        # Treat UNC server/share and volume names conservatively. A spelling
+        # difference should fail closed rather than broaden the allow-list.
+        same_drive = root_drive == candidate_drive
+    if not same_drive:
+        return False
+
+    root_parts = tuple(part for part in root_tail.split("\\") if part)
+    candidate_parts = tuple(part for part in candidate_tail.split("\\") if part)
+    return (
+        len(candidate_parts) > len(root_parts) and candidate_parts[: len(root_parts)] == root_parts
+    )
 
 
 def _windows_handle_path(descriptor: int) -> str:
@@ -241,13 +263,9 @@ def _open_windows_allowed_file(
             raise ImportPathNotAllowedError("The import path must identify a regular file.")
         if max_bytes is not None and metadata.st_size > max_bytes:
             raise ImportFileTooLargeError("The requested import file exceeds the configured limit.")
-        root_path = _normal_windows_path(str(root))
-        opened_path = _normal_windows_path(_windows_handle_path(descriptor))
-        try:
-            common = ntpath.commonpath((root_path, opened_path))
-        except ValueError:
-            common = ""
-        if common != root_path or opened_path == root_path:
+        root_path = str(root)
+        opened_path = _windows_handle_path(descriptor)
+        if not _windows_path_is_beneath(root_path, opened_path):
             raise ImportPathNotAllowedError(
                 "The opened import file is outside its configured root."
             )

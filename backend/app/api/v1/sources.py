@@ -12,6 +12,7 @@ from app.api.v1.response_docs import (
     problem_responses,
     success_response,
 )
+from app.api.v1.safe_multipart import SourceUploadRoute
 from app.core.actors import Actor
 from app.core.errors import DomainError
 from app.idempotency.store import validate_idempotency_key
@@ -24,7 +25,7 @@ from app.ingestion.models import (
 )
 from app.ingestion.service import IdempotencyContext, ImportPathResult, SourceService
 
-router = APIRouter()
+router = APIRouter(route_class=SourceUploadRoute)
 SourceServiceDependency = Annotated[SourceService, Depends(get_source_service)]
 
 _COMMON_GUARD_ERRORS = {
@@ -98,6 +99,7 @@ def _source_page_query(sort_values: list[str], limit: int, cursor: str | None) -
         **problem_responses(
             {
                 **_COMMON_GUARD_ERRORS,
+                400: "The request contains multiple Content-Type headers.",
                 404: "The project was not found.",
                 409: "The project is archived.",
                 413: "The uploaded file exceeds the configured limit.",

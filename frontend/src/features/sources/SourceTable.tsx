@@ -22,7 +22,7 @@ export function SourceTable({ sources }: SourceTableProps) {
   return (
     <div className="source-table__scroll" role="region" aria-label="Project sources" tabIndex={0}>
       <table className="source-table">
-        <caption className="visually-hidden">Sources stored in this Project</caption>
+        <caption className="visually-hidden">Source records in this Project</caption>
         <thead>
           <tr>
             <th scope="col">Source</th>

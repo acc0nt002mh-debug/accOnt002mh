@@ -24,4 +24,9 @@ describe("global UI baseline", () => {
     expect(css).not.toMatch(/@media[\s\S]*?\.workspace-sidebar\s*\{/);
     expect(css).not.toMatch(/@media[\s\S]*?\.app-shell__layout--collapsed\s*\{/);
   });
+
+  it("does not use a wait cursor for disabled idle controls", () => {
+    expect(css).toMatch(/\.button:disabled\s*\{\s*cursor:\s*not-allowed;/);
+    expect(css).not.toMatch(/\.button:disabled\s*\{\s*cursor:\s*wait;/);
+  });
 });

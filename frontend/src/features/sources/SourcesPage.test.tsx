@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -23,6 +23,35 @@ const sampleSource: SourceOut = {
   duplicate_of: null,
   created_at: "2026-12-04T00:00:00Z",
 };
+
+class ControlledUploadXhr {
+  static instances: ControlledUploadXhr[] = [];
+  upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
+  status = 201;
+  statusText = "Created";
+  responseText = "";
+  onload: ((event: ProgressEvent) => void) | null = null;
+  onerror: ((event: ProgressEvent) => void) | null = null;
+  onabort: ((event: ProgressEvent) => void) | null = null;
+
+  constructor() {
+    ControlledUploadXhr.instances.push(this);
+  }
+
+  open() {}
+  setRequestHeader() {}
+  send() {}
+  abort() {}
+
+  getResponseHeader(name: string) {
+    return name.toLowerCase() === "content-type" ? "application/json" : null;
+  }
+
+  respond(body: unknown) {
+    this.responseText = JSON.stringify(body);
+    this.onload?.(new ProgressEvent("load"));
+  }
+}
 
 function sourceRoutes(overrides: Record<string, { status?: number; headers?: HeadersInit; body: unknown }> = {}) {
   return {
@@ -62,7 +91,116 @@ describe("SourcesPage", () => {
     expect(await screen.findByRole("row", { name: /sample\.csv/ })).toBeInTheDocument();
     expect(screen.getByText("unverified")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Previous page" })).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
   });
+
+  it("settles upload controls while accepted-source queries refresh in the background", async () => {
+    ControlledUploadXhr.instances = [];
+    vi.stubGlobal("XMLHttpRequest", ControlledUploadXhr as unknown as typeof XMLHttpRequest);
+
+    const routes = sourceRoutes();
+    const defaultFetch = createMockFetch(routes);
+    let sourceReads = 0;
+    let releaseRefresh!: (response: Response) => void;
+    const refreshResponse = new Promise<Response>((resolve) => {
+      releaseRefresh = resolve;
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const url = new URL(rawUrl, "http://localhost");
+      const method = (init?.method ?? (typeof input === "string" || input instanceof URL ? "GET" : input.method)).toUpperCase();
+      if (method === "GET" && url.pathname.endsWith("/sources")) {
+        sourceReads += 1;
+        if (sourceReads > 1) return refreshResponse;
+      }
+      return defaultFetch(input, init);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const router = createMemoryRouter(
+      [{ path: "/p/:pid/sources", element: <SourcesPage /> }],
+      { initialEntries: [`/p/${PROJECT_ALPHA_ID}/sources`] },
+    );
+    render(
+      <AppProviders client={createAppQueryClient()}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+
+    const user = userEvent.setup();
+    const fileInput = await screen.findByLabelText("Choose a source file");
+    await screen.findByRole("row", { name: /sample\.csv/ });
+    await user.upload(fileInput, new File(["id,value\n1,2\n"], "accepted.csv"));
+    await user.click(screen.getByRole("button", { name: "Upload source" }));
+    const upload = ControlledUploadXhr.instances[0];
+    expect(upload).toBeDefined();
+
+    act(() => {
+      upload.respond({ ...sampleSource, original_name: "accepted.csv" });
+    });
+
+    expect(await screen.findByText("accepted.csv was added to Sources.")).toBeInTheDocument();
+    expect(sourceReads).toBeGreaterThan(1);
+    expect(fileInput).toBeEnabled();
+    await user.upload(fileInput, new File(["id,value\n2,4\n"], "next.csv"));
+    expect(screen.getByRole("button", { name: "Upload source" })).toBeEnabled();
+
+    releaseRefresh(
+      new Response(
+        JSON.stringify({ items: [sampleSource], next_cursor: null, limit: 50 }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Upload source" })).toBeEnabled());
+  });
+
+  it.each(["receiving", "stored", "failed"] as const)(
+    "shows %s source records and summarizes visible statuses",
+    async (status) => {
+      const records = [
+        {
+          ...sampleSource,
+          id: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+          original_name: "receiving.csv",
+          status: "receiving" as const,
+          sha256: null,
+          size_bytes: null,
+        },
+        {
+          ...sampleSource,
+          id: "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+          original_name: "stored.csv",
+          status: "stored" as const,
+        },
+        {
+          ...sampleSource,
+          id: "01ARZ3NDEKTSV4RRFFQ69G5FAX",
+          original_name: "failed.csv",
+          status: "failed" as const,
+        },
+      ];
+      renderSources({
+        ...sourceRoutes(),
+        [`GET /api/v1/projects/${PROJECT_ALPHA_ID}`]: {
+          body: makeProjectResponse({ counts: { sources: 1, datasets: 0, valid_versions: 0 } }),
+        },
+        [`GET /api/v1/projects/${PROJECT_ALPHA_ID}/sources?limit=50`]: {
+          body: { items: records, next_cursor: null, limit: 50 },
+        },
+      });
+
+      expect(await screen.findByRole("row", { name: new RegExp(`${status}.csv`) })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Source records" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Source status summary")).toHaveTextContent(
+        "Records on this page: 3; stored successfully: 1; receiving: 1; failed: 1.",
+      );
+      expect(screen.getByText("1 stored in this Project")).toBeInTheDocument();
+    },
+  );
 
   it("keeps an unknown Project on the requested Sources URL", async () => {
     const { router } = renderSources({

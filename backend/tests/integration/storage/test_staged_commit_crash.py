@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.storage.commit import StagedCommit
+from app.storage.commit import StagedCommit, StagedCommitFinalizationError
 
 
 def test_staged_commit_atomically_moves_closed_file(tmp_path: Path) -> None:
@@ -35,6 +35,27 @@ def test_staged_commit_never_replaces_an_existing_final_file(tmp_path: Path) -> 
 
     assert staging.read_bytes() == b"new source"
     assert final.read_bytes() == b"committed original"
+
+
+def test_staged_commit_reports_failure_after_creating_the_final_hard_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    staging = tmp_path / "project" / "staging" / "payload"
+    final = tmp_path / "project" / "originals" / "name.csv"
+    staging.parent.mkdir(parents=True)
+    staging.write_bytes(b"source bytes")
+
+    def fail_after_link(_path: str | os.PathLike[str], _mode: int) -> None:
+        raise PermissionError("simulated post-link finalization failure")
+
+    monkeypatch.setattr("app.storage.commit.os.chmod", fail_after_link)
+
+    with pytest.raises(StagedCommitFinalizationError) as error:
+        StagedCommit(staging).finalize(final)
+
+    assert error.value.final_path == final
+    assert staging.read_bytes() == b"source bytes"
+    assert final.read_bytes() == b"source bytes"
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows sharing violations use WinError codes.")

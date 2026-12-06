@@ -46,6 +46,7 @@ def test_system_info_matches_runtime_and_config(
     assert body["api_version"] == settings.api_version
     assert body["limits"] == {
         "max_upload_bytes": settings.max_upload_bytes,
+        "sync_import_max_bytes": settings.sync_import_max_bytes,
         "max_rows_page": settings.max_rows_page,
         "sniff_sample_rows": settings.sniff_sample_rows,
     }

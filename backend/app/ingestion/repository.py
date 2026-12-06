@@ -107,6 +107,13 @@ def decode_source_cursor(
 
 
 class SourceRepository:
+    def has_active_work(self, connection: sqlite3.Connection, project_id: str) -> bool:
+        row = connection.execute(
+            "SELECT 1 FROM source_files WHERE project_id = ? AND status = 'receiving' LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        return row is not None
+
     def insert_receiving(
         self,
         connection: sqlite3.Connection,
@@ -194,6 +201,15 @@ class SourceRepository:
                 (project_id, sha256),
             ).fetchone(),
         )
+
+    def stored_path_is_referenced(
+        self, connection: sqlite3.Connection, stored_rel_path: str
+    ) -> bool:
+        row = connection.execute(
+            "SELECT 1 FROM source_files WHERE stored_rel_path = ? LIMIT 1",
+            (stored_rel_path,),
+        ).fetchone()
+        return row is not None
 
     def receiving(self, connection: sqlite3.Connection) -> Sequence[sqlite3.Row]:
         return connection.execute(

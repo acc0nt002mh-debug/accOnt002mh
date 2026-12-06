@@ -55,6 +55,14 @@ export function SourcesPage() {
 
   const archived = project.data.status === "archived";
   const roots = systemInfo.data?.import_roots ?? [];
+  const pageItems = sources.data?.items ?? [];
+  const statusCounts = pageItems.reduce(
+    (counts, source) => {
+      counts[source.status] += 1;
+      return counts;
+    },
+    { receiving: 0, stored: 0, failed: 0 },
+  );
 
   return (
     <div className="sources-page">
@@ -90,9 +98,15 @@ export function SourcesPage() {
       </section>
       <section aria-labelledby="source-list-title" className="source-list-section">
         <header className="source-list-section__header">
-          <h2 id="source-list-title">Stored sources</h2>
-          <span>{project.data.counts.sources} stored</span>
+          <h2 id="source-list-title">Source records</h2>
+          <span>{project.data.counts.sources} stored in this Project</span>
         </header>
+        {sources.isSuccess ? (
+          <p aria-label="Source status summary">
+            Records on this page: {pageItems.length}; stored successfully: {statusCounts.stored};
+            receiving: {statusCounts.receiving}; failed: {statusCounts.failed}.
+          </p>
+        ) : null}
         <QueryBoundary
           query={sources}
           loadingLabel="Loading sources..."
@@ -106,6 +120,7 @@ export function SourcesPage() {
               <SourceTable sources={page.items} />
               <nav aria-label="Source pages" className="source-pagination">
                 <button
+                  aria-busy={cursorStack.length > 0 && sources.isFetching}
                   className="button button--secondary"
                   disabled={cursorStack.length === 0 || sources.isFetching}
                   onClick={() => setPageState({ pid, cursors: cursorStack.slice(0, -1) })}
@@ -115,6 +130,7 @@ export function SourcesPage() {
                 </button>
                 {page.next_cursor ? (
                   <button
+                    aria-busy={sources.isFetching}
                     className="button button--secondary"
                     disabled={sources.isFetching}
                     onClick={() => {
