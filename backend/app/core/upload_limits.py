@@ -62,9 +62,11 @@ class UploadRequestBodyLimit:
 
         try:
             await self.app(scope, limited_receive, limited_send)
-        except Exception:
-            if not exceeded:
-                raise
+        except _RequestBodyLimitExceeded:
+            # Only the body cap itself becomes a structured 413. Other parser,
+            # endpoint, cleanup, disconnect, and cancellation failures must
+            # retain their original behavior.
+            pass
 
         if exceeded:
             await self._send_problem(

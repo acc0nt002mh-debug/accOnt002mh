@@ -77,7 +77,7 @@ export function SourcesPage() {
       </header>
       {archived ? <ArchivedBanner pid={pid} /> : null}
       <section aria-label="Add a source" className="source-intake-panel">
-        <SourceUploader pid={pid} disabled={archived} />
+        <SourceUploader key={pid} pid={pid} disabled={archived} />
         <div className="source-import-entry">
           <h2>Import from a configured folder</h2>
           {systemInfo.isPending ? (

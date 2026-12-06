@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - feature/x-agenticdb-app
+      - codex/phase1b-remediation-review
 
 permissions:
   contents: read
@@ -57,6 +58,8 @@ jobs:
         run: mypy app
 
       - name: Check import boundaries
+        env:
+          PYTHONUTF8: "1"
         run: lint-imports
 
       - name: Check installed dependency consistency

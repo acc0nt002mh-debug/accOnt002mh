@@ -1256,6 +1256,45 @@ def test_upload_body_limit_accepts_exact_cap_and_rejects_first_excess_byte(
         assert json.loads(response_messages[1]["body"])["code"] == "PAYLOAD_TOO_LARGE"
 
 
+def test_upload_body_limit_does_not_suppress_unrelated_downstream_cleanup_error() -> None:
+    import asyncio
+
+    from app.core.upload_limits import UploadRequestBodyLimit, _RequestBodyLimitExceeded
+
+    messages = iter([{"type": "http.request", "body": b"123456789", "more_body": False}])
+    responses: list[dict[str, Any]] = []
+
+    async def receive() -> dict[str, Any]:
+        return next(messages)
+
+    async def send(message: dict[str, Any]) -> None:
+        responses.append(message)
+
+    async def downstream(_scope: Any, limited_receive: Any, _send: Any) -> None:
+        # Model a parser that observes the limit, attempts cleanup, and then
+        # encounters an unrelated cleanup failure.
+        with pytest.raises(_RequestBodyLimitExceeded):
+            await limited_receive()
+        raise RuntimeError("simulated multipart cleanup failure")
+
+    middleware = UploadRequestBodyLimit(
+        downstream,
+        max_file_bytes=4,
+        max_overhead_bytes=4,
+    )
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v1/projects/01ARZ3NDEKTSV4RRFFQ69G5FAW/sources",
+        "headers": [(b"content-type", b"multipart/form-data; boundary=test")],
+    }
+
+    with pytest.raises(RuntimeError, match="simulated multipart cleanup failure"):
+        asyncio.run(middleware(scope, receive, send))
+
+    assert responses == []
+
+
 @pytest.mark.parametrize(
     ("content_type", "body"),
     [

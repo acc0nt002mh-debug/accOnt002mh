@@ -4,7 +4,13 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { AppProviders } from "../../app/providers";
 import { createAppQueryClient } from "../../app/queryClient";
-import { makeProjectNotFoundProblem, makeProjectResponse, makeSystemInfoResponse, PROJECT_ALPHA_ID } from "../../test/factories";
+import {
+  makeProjectNotFoundProblem,
+  makeProjectResponse,
+  makeSystemInfoResponse,
+  PROJECT_ALPHA_ID,
+  PROJECT_BETA_ID,
+} from "../../test/factories";
 import { createMockFetch } from "../../test/mockFetch";
 import type { SourceOut } from "../../api/contracts";
 import { SourcesPage } from "./SourcesPage";
@@ -30,18 +36,25 @@ class ControlledUploadXhr {
   status = 201;
   statusText = "Created";
   responseText = "";
+  url = "";
   onload: ((event: ProgressEvent) => void) | null = null;
   onerror: ((event: ProgressEvent) => void) | null = null;
   onabort: ((event: ProgressEvent) => void) | null = null;
+  aborted = false;
 
   constructor() {
     ControlledUploadXhr.instances.push(this);
   }
 
-  open() {}
+  open(_method: string, url: string) {
+    this.url = url;
+  }
   setRequestHeader() {}
   send() {}
-  abort() {}
+  abort() {
+    this.aborted = true;
+    this.onabort?.(new ProgressEvent("abort"));
+  }
 
   getResponseHeader(name: string) {
     return name.toLowerCase() === "content-type" ? "application/json" : null;
@@ -156,6 +169,74 @@ describe("SourcesPage", () => {
       ),
     );
     await waitFor(() => expect(screen.getByRole("button", { name: "Upload source" })).toBeEnabled());
+  });
+
+  it("cancels and resets the uploader when navigation changes Projects", async () => {
+    ControlledUploadXhr.instances = [];
+    vi.stubGlobal("XMLHttpRequest", ControlledUploadXhr as unknown as typeof XMLHttpRequest);
+
+    const betaSource = { ...sampleSource, project_id: PROJECT_BETA_ID };
+    const routes = {
+      ...sourceRoutes(),
+      [`GET /api/v1/projects/${PROJECT_BETA_ID}`]: {
+        body: makeProjectResponse({ id: PROJECT_BETA_ID, name: "Beta" }),
+      },
+      [`GET /api/v1/projects/${PROJECT_BETA_ID}/sources?limit=50`]: {
+        body: { items: [betaSource], next_cursor: null, limit: 50 },
+      },
+    };
+    const router = createMemoryRouter(
+      [{ path: "/p/:pid/sources", element: <SourcesPage /> }],
+      { initialEntries: [`/p/${PROJECT_ALPHA_ID}/sources`] },
+    );
+    vi.stubGlobal("fetch", createMockFetch(routes));
+    render(
+      <AppProviders client={createAppQueryClient()}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+
+    const user = userEvent.setup();
+    const firstInput = await screen.findByLabelText("Choose a source file");
+    await user.upload(firstInput, new File(["id,value\n1,2\n"], "alpha-pending.csv"));
+    await user.click(screen.getByRole("button", { name: "Upload source" }));
+
+    const alphaUpload = ControlledUploadXhr.instances[0];
+    expect(alphaUpload.url).toBe(`/api/v1/projects/${PROJECT_ALPHA_ID}/sources`);
+    act(() => {
+      alphaUpload.upload.onprogress?.(
+        { loaded: 50, total: 100, lengthComputable: true } as ProgressEvent,
+      );
+    });
+    expect(screen.getByLabelText("Upload progress: 50%")).toBeInTheDocument();
+
+    await act(async () => {
+      await router.navigate(`/p/${PROJECT_BETA_ID}/sources`);
+    });
+
+    expect(alphaUpload.aborted).toBe(true);
+    expect(await screen.findByRole("link", { name: "Beta" })).toBeInTheDocument();
+    expect(screen.queryByText("alpha-pending.csv")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Upload progress/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/was added to Sources/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // A late completion from the old request must not surface in Project B.
+    act(() => {
+      alphaUpload.respond({ ...sampleSource, original_name: "alpha-pending.csv" });
+    });
+    expect(screen.queryByText("alpha-pending.csv was added to Sources.")).not.toBeInTheDocument();
+
+    const betaInput = await screen.findByLabelText("Choose a source file");
+    expect((betaInput as HTMLInputElement).files).toHaveLength(0);
+    await user.upload(betaInput, new File(["id,value\n3,4\n"], "beta.csv"));
+    await user.click(screen.getByRole("button", { name: "Upload source" }));
+    const betaUpload = ControlledUploadXhr.instances[1];
+    expect(betaUpload.url).toBe(`/api/v1/projects/${PROJECT_BETA_ID}/sources`);
+    act(() => {
+      betaUpload.respond({ ...betaSource, original_name: "beta.csv" });
+    });
+    expect(await screen.findByText("beta.csv was added to Sources.")).toBeInTheDocument();
   });
 
   it.each(["receiving", "stored", "failed"] as const)(
