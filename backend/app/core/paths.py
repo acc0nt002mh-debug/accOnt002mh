@@ -13,6 +13,7 @@ from pathlib import Path, PureWindowsPath
 from typing import BinaryIO
 
 _WINDOWS_INVALID = frozenset('<>:"/\\|?*')
+_DARWIN_MAXPATHLEN = 1024
 _WINDOWS_RESERVED = frozenset(
     {"CON", "PRN", "AUX", "NUL"}
     | {f"COM{number}" for number in range(1, 10)}
@@ -119,8 +120,12 @@ def _posix_handle_path(descriptor: int) -> Path:
         import fcntl
 
         try:
-            value = fcntl.fcntl(descriptor, 50, b"\0" * 4096)
-        except OSError as exc:
+            value = fcntl.fcntl(
+                descriptor,
+                fcntl.F_GETPATH,
+                b"\0" * _DARWIN_MAXPATHLEN,
+            )
+        except (OSError, ValueError) as exc:
             raise ImportPathNotAllowedError(
                 "Secure local import is unavailable on this system."
             ) from exc

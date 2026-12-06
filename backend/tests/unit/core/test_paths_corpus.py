@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,28 @@ from app.core.paths import (
     safe_join,
     sanitise_filename,
 )
+
+
+def test_darwin_handle_path_uses_f_getpath_with_maxpathlen_buffer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core import paths
+
+    requested: dict[str, int] = {}
+    path_bytes = b"/tmp/allowed/file.csv\0"
+    fake_fcntl = types.ModuleType("fcntl")
+    fake_fcntl.F_GETPATH = 50
+
+    def get_path(descriptor: int, command: int, buffer: bytes) -> bytes:
+        requested.update(descriptor=descriptor, command=command, buffer_size=len(buffer))
+        return path_bytes + bytes(len(buffer) - len(path_bytes))
+
+    fake_fcntl.fcntl = get_path
+    monkeypatch.setitem(sys.modules, "fcntl", fake_fcntl)
+    monkeypatch.setattr(paths.sys, "platform", "darwin")
+
+    assert paths._posix_handle_path(17) == Path("/tmp/allowed/file.csv")
+    assert requested == {"descriptor": 17, "command": 50, "buffer_size": 1024}
 
 
 @pytest.mark.parametrize(

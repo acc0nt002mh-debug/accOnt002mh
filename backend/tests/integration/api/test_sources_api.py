@@ -1616,6 +1616,9 @@ def test_path_import_race_never_reads_from_replaced_outside_path(
         return real_open(path, flags, mode, dir_fd=dir_fd)
 
     monkeypatch.setattr(paths_module.os, "open", replace_path_before_open)
+    supported_dir_fd = set(os.supports_dir_fd)
+    supported_dir_fd.add(replace_path_before_open)
+    monkeypatch.setattr(paths_module.os, "supports_dir_fd", supported_dir_fd)
     try:
         result = app.state.source_service.import_from_path(
             project_id,

@@ -200,6 +200,9 @@ def test_final_artifact_cleanup_does_not_block_or_unlink_replaced_fifo(
 
     try:
         monkeypatch.setattr(service_module.os, "open", replace_with_fifo)
+        supported_dir_fd = set(os.supports_dir_fd)
+        supported_dir_fd.add(replace_with_fifo)
+        monkeypatch.setattr(service_module.os, "supports_dir_fd", supported_dir_fd)
         with pytest.raises(OSError, match="source artifact changed"):
             service_module._remove_staging_entry_at(
                 parent_descriptor, artifact.name, file_only=True
