@@ -24,7 +24,7 @@ def _is_reparse_point(metadata: os.stat_result) -> bool:
 
 
 def _lock_windows(descriptor: int, deadline: float) -> None:
-    import msvcrt
+    msvcrt = cast(Any, importlib.import_module("msvcrt"))
 
     retryable = {
         errno.EACCES,
@@ -48,7 +48,7 @@ def _lock_windows(descriptor: int, deadline: float) -> None:
 
 
 def _unlock_windows(descriptor: int) -> None:
-    import msvcrt
+    msvcrt = cast(Any, importlib.import_module("msvcrt"))
 
     os.lseek(descriptor, 0, os.SEEK_SET)
     msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)

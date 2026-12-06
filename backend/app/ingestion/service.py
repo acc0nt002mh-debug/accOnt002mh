@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import errno
+import importlib
 import json
 import logging
 import ntpath
@@ -13,7 +14,7 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import Any, BinaryIO, Literal, Protocol
+from typing import Any, BinaryIO, Literal, Protocol, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -201,10 +202,10 @@ def _remove_staging_entry(
     if os.name != "nt":
         raise OSError("Handle-based staging cleanup is only available on Windows.")
 
-    import ctypes
-    from ctypes import wintypes
+    ctypes = cast(Any, importlib.import_module("ctypes"))
+    from ctypes import Structure, wintypes
 
-    class FileBasicInfo(ctypes.Structure):
+    class FileBasicInfo(Structure):
         _fields_ = [
             ("CreationTime", ctypes.c_longlong),
             ("LastAccessTime", ctypes.c_longlong),
@@ -213,7 +214,7 @@ def _remove_staging_entry(
             ("FileAttributes", wintypes.DWORD),
         ]
 
-    class FileDispositionInfo(ctypes.Structure):
+    class FileDispositionInfo(Structure):
         _fields_ = [("DeleteFile", wintypes.BOOLEAN)]
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)

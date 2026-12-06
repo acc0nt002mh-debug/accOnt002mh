@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import ntpath
 import os
 import re
@@ -10,7 +11,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
-from typing import BinaryIO
+from typing import Any, BinaryIO, cast
 
 _WINDOWS_INVALID = frozenset('<>:"/\\|?*')
 _DARWIN_MAXPATHLEN = 1024
@@ -231,8 +232,8 @@ def _windows_path_is_beneath(root: str, candidate: str) -> bool:
 
 
 def _windows_handle_path(descriptor: int) -> str:
-    import ctypes
-    import msvcrt
+    ctypes = cast(Any, importlib.import_module("ctypes"))
+    msvcrt = cast(Any, importlib.import_module("msvcrt"))
     from ctypes import wintypes
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -247,7 +248,7 @@ def _windows_handle_path(descriptor: int) -> str:
         if length == 0:
             raise OSError(ctypes.get_last_error(), "Could not verify the opened import handle.")
         if length < capacity:
-            return buffer.value
+            return cast(str, buffer.value)
         capacity = length + 1
     raise OSError("The opened import handle path is too long to verify.")
 
