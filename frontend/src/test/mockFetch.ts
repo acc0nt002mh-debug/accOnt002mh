@@ -18,14 +18,16 @@ export function createMockFetch(routes: Record<string, MockRoute>) {
     if (!requestMethod && typeof input !== "string" && !(input instanceof URL)) {
       requestMethod = input.method;
     }
-    const key = (requestMethod ?? "GET").toUpperCase() + " " + url.pathname;
-    const route = routes[key];
+    const method = (requestMethod ?? "GET").toUpperCase();
+    const exactKey = method + " " + url.pathname + url.search;
+    const pathKey = method + " " + url.pathname;
+    const route = routes[exactKey] ?? routes[pathKey];
 
     if (route instanceof Error) {
       throw route;
     }
     if (!route) {
-      throw new TypeError("No mock response configured for " + key);
+      throw new TypeError("No mock response configured for " + exactKey);
     }
 
     const headers = new Headers(route.headers);

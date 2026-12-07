@@ -15,5 +15,13 @@ describe("global UI baseline", () => {
   it("uses one CSS-variable token set", () => {
     expect(css.match(/:root\s*\{/g)).toHaveLength(1);
     expect((css.match(/--[a-z][a-z0-9-]*\s*:/g) ?? []).length).toBeGreaterThan(5);
+    expect(css).toContain("--topbar-h: 40px;");
+    expect(css).toContain("--activity-bar-w: 40px;");
+    expect(css).toContain("--sidebar-w-default: 280px;");
+    expect(css).toContain("--sidebar-w-min: 240px;");
+    expect(css).toContain("--sidebar-w-max: 450px;");
+    expect(css).toContain("width: max-content;");
+    expect(css).not.toMatch(/@media[\s\S]*?\.workspace-sidebar\s*\{/);
+    expect(css).not.toMatch(/@media[\s\S]*?\.app-shell__layout--collapsed\s*\{/);
   });
 });

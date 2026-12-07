@@ -1,5 +1,7 @@
-import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
+import { createBrowserRouter, type RouteObject } from "react-router";
 import { EmptyState } from "../components/EmptyState";
+import { HomePage } from "../features/home/HomePage";
+import { SessionOverviewPage } from "../features/projects/SessionOverviewPage";
 import { SystemStatusPage } from "../features/system/SystemStatusPage";
 import { AppShell } from "./shell/AppShell";
 
@@ -8,7 +10,8 @@ export const appRoutes: RouteObject[] = [
     path: "/",
     element: <AppShell />,
     children: [
-      { index: true, element: <Navigate to="/system" replace /> },
+      { index: true, element: <HomePage /> },
+      { path: "p/:pid", element: <SessionOverviewPage /> },
       { path: "system", element: <SystemStatusPage /> },
       {
         path: "*",
