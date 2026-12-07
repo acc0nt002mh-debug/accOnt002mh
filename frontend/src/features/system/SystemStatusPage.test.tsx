@@ -30,6 +30,7 @@ describe("SystemStatusPage", () => {
           app_version: "0.4.2",
           limits: {
             max_upload_bytes: 1_048_576,
+            sync_import_max_bytes: 2_097_152,
             max_rows_page: 500,
             sniff_sample_rows: 10_000,
           },
@@ -43,6 +44,9 @@ describe("SystemStatusPage", () => {
     expect(await screen.findByText("0.4.2")).toBeInTheDocument();
     expect(screen.getByText("Research imports")).toBeInTheDocument();
     expect(screen.getByText("1.0 MiB")).toBeInTheDocument();
+    expect(screen.getByText("Browser Upload")).toBeInTheDocument();
+    expect(screen.getByText("Local Import")).toBeInTheDocument();
+    expect(screen.getByText("2.0 MiB")).toBeInTheDocument();
     expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual(
       expect.arrayContaining([
         "/api/v1/projects?status=active&limit=50",

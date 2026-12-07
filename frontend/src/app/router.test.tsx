@@ -313,8 +313,15 @@ describe("application routes", () => {
     expect(await screen.findByRole("heading", { name: "Beta" })).toBeInTheDocument();
   });
 
-  it("does not add future-phase child routes", async () => {
-    renderRoute(`/p/${PROJECT_ALPHA_ID}/sources`, projectRoutes());
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  it("opens the Sources page for an existing Project", async () => {
+    renderRoute(`/p/${PROJECT_ALPHA_ID}/sources`, {
+      ...projectRoutes(),
+      [`GET /api/v1/projects/${PROJECT_ALPHA_ID}/sources?limit=50`]: {
+        body: { items: [], next_cursor: null, limit: 50 },
+      },
+      "GET /api/v1/system/info": { body: makeSystemInfoResponse({ import_roots: [] }) },
+    });
+    expect(await screen.findByRole("heading", { name: "Sources" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No sources yet" })).toBeInTheDocument();
   });
 });

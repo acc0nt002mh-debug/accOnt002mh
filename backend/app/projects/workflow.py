@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 
@@ -26,7 +27,7 @@ class ProjectCountsProvider(Protocol):
 
 
 class ActiveWorkProvider(Protocol):
-    def has_active_work(self, project_id: str) -> bool: ...
+    def has_active_work(self, connection: sqlite3.Connection, project_id: str) -> bool: ...
 
 
 class StageStatusProvider(Protocol):
@@ -39,7 +40,8 @@ class ZeroProjectCountsProvider:
 
 
 class NoActiveWorkProvider:
-    def has_active_work(self, project_id: str) -> bool:
+    def has_active_work(self, connection: sqlite3.Connection, project_id: str) -> bool:
+        del connection, project_id
         return False
 
 

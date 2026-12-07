@@ -17,13 +17,15 @@ from app.config import Settings
 from app.core.clock import SystemClock
 from app.core.logging import configure_logging
 from app.core.security import LocalRequestGuard
+from app.core.upload_limits import UploadRequestBodyLimit
 from app.idempotency.store import IdempotencyStore
+from app.ingestion.service import SourceService
 from app.projects.service import ProjectService
 from app.storage.migrate import Migrator
 from app.storage.sqlite import Database
 from app.storage.workspace import Workspace
 
-API_CONTRACT_VERSION = "0.2.0"
+API_CONTRACT_VERSION = "0.3.0"
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -36,16 +38,30 @@ def create_app(settings: Settings) -> FastAPI:
         migrator.apply_all()
         clock = SystemClock()
         audit_service = AuditService(clock=clock)
+        idempotency_store = IdempotencyStore(clock=clock)
+        source_service = SourceService(
+            database,
+            workspace,
+            audit_service,
+            settings,
+            clock=clock,
+            idempotency_store=idempotency_store,
+        )
+        source_service.recover_interrupted()
         app.state.workspace = workspace
         app.state.database = database
         app.state.migrator = migrator
         app.state.audit_service = audit_service
+        app.state.source_service = source_service
         app.state.project_service = ProjectService(
             database,
             audit_service,
             clock=clock,
+            counts_provider=source_service,
+            active_work_provider=source_service,
+            stage_providers=(source_service,),
         )
-        app.state.idempotency_store = IdempotencyStore(clock=clock)
+        app.state.idempotency_store = idempotency_store
         yield
 
     app = FastAPI(
@@ -58,6 +74,10 @@ def create_app(settings: Settings) -> FastAPI:
     )
     app.state.settings = settings
     register_problem_handlers(app)
+    app.add_middleware(
+        UploadRequestBodyLimit,
+        max_file_bytes=settings.max_upload_bytes,
+    )
     app.add_middleware(LocalRequestGuard, settings=settings)
     app.include_router(api_v1_router, prefix="/api/v1")
 
@@ -87,23 +107,21 @@ def create_app(settings: Settings) -> FastAPI:
             "description": "Required for state-changing requests; the accepted value is web.",
             "schema": {"type": "string", "enum": ["web"]},
         }
-        write_operations = (
-            ("/api/v1/projects", "post"),
-            ("/api/v1/projects/{pid}", "patch"),
-        )
         paths = schema.get("paths", {})
-        for path, method in write_operations:
-            path_item = paths.get(path, {})
-            operation = path_item.get(method, {}) if isinstance(path_item, dict) else {}
-            if not isinstance(operation, dict):
+        write_methods = {"post", "put", "patch", "delete", "options", "head", "trace"}
+        for path_item in paths.values():
+            if not isinstance(path_item, dict):
                 continue
-            parameters = operation.setdefault("parameters", [])
-            if not any(
-                parameter.get("name") == "X-XADB-Client" and parameter.get("in") == "header"
-                for parameter in parameters
-                if isinstance(parameter, dict)
-            ):
-                parameters.append(dict(client_header_parameter))
+            for method, operation in path_item.items():
+                if method.lower() not in write_methods or not isinstance(operation, dict):
+                    continue
+                parameters = operation.setdefault("parameters", [])
+                if not any(
+                    parameter.get("name") == "X-XADB-Client" and parameter.get("in") == "header"
+                    for parameter in parameters
+                    if isinstance(parameter, dict)
+                ):
+                    parameters.append(dict(client_header_parameter))
         return schema
 
     app.openapi = openapi_with_problem_media_types  # type: ignore[method-assign]

@@ -29,13 +29,16 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
     actual = _reference_schema()
 
     assert snapshot == actual
-    assert snapshot["info"]["version"] == "0.2.0"
+    assert snapshot["info"]["version"] == "0.3.0"
     assert set(snapshot["paths"]) == {
         "/api/v1/health",
         "/api/v1/system/info",
         "/api/v1/projects",
         "/api/v1/projects/{pid}",
         "/api/v1/projects/{pid}/workflow",
+        "/api/v1/projects/{pid}/sources",
+        "/api/v1/projects/{pid}/sources/import-path",
+        "/api/v1/sources/{sid}",
     }
     assert "securitySchemes" not in snapshot.get("components", {})
 
@@ -45,10 +48,18 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         ("get", "/api/v1/projects/{pid}"): "get_project",
         ("patch", "/api/v1/projects/{pid}"): "patch_project",
         ("get", "/api/v1/projects/{pid}/workflow"): "get_project_workflow",
+        ("post", "/api/v1/projects/{pid}/sources"): "upload_project_source",
+        ("post", "/api/v1/projects/{pid}/sources/import-path"): "import_project_source_path",
+        ("get", "/api/v1/projects/{pid}/sources"): "list_project_sources",
+        ("get", "/api/v1/sources/{sid}"): "get_source",
     }
     for (method, path), operation_id in expected_operations.items():
         operation = snapshot["paths"][path][method]
         assert operation["operationId"] == operation_id
+
+    upload_responses = snapshot["paths"]["/api/v1/projects/{pid}/sources"]["post"]["responses"]
+    assert "400" in upload_responses
+    assert "multiple Content-Type headers" in upload_responses["400"]["description"]
 
     get_operations = [
         operation
@@ -56,11 +67,11 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         for method, operation in path_item.items()
         if method.lower() == "get"
     ]
-    assert len(get_operations) == 5
+    assert len(get_operations) == 7
     assert all(operation.get("x-xadb-read-only") is True for operation in get_operations)
 
     for path_item in snapshot["paths"].values():
-        for method, operation in path_item.items():
+        for _method, operation in path_item.items():
             for status_code, response in operation["responses"].items():
                 headers = response.get("headers", {})
                 assert {"X-API-Version", "X-Request-ID"}.issubset(headers)
@@ -75,7 +86,10 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
                     assert content["application/problem+json"]["schema"] == {
                         "$ref": "#/components/schemas/Problem"
                     }
-                if status_code == "201" and method.lower() == "post":
+                if status_code == "201" and operation.get("operationId") in {
+                    "create_project",
+                    "import_project_source_path",
+                }:
                     assert "Idempotent-Replay" in headers
 
     create_parameters = snapshot["paths"]["/api/v1/projects"]["post"]["parameters"]
@@ -105,20 +119,24 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         "name": "X-XADB-Client",
         "in": "header",
     }
-    write_operations = (
-        ("post", "/api/v1/projects"),
-        ("patch", "/api/v1/projects/{pid}"),
-    )
-    for method, path in write_operations:
-        operation_parameters = snapshot["paths"][path][method]["parameters"]
-        client_header = next(
+    write_methods = {"post", "put", "patch", "delete", "options", "head", "trace"}
+    write_operations = [
+        (method.lower(), path, operation)
+        for path, path_item in snapshot["paths"].items()
+        for method, operation in path_item.items()
+        if method.lower() in write_methods
+    ]
+    assert len(write_operations) == 4
+    for method, path, operation in write_operations:
+        operation_parameters = operation.get("parameters", [])
+        matches = [
             parameter
             for parameter in operation_parameters
             if {"name": parameter["name"], "in": parameter["in"]} == required_client_header
-        )
-        assert client_header["required"] is True
-        assert client_header["schema"]["enum"] == ["web"]
-
+        ]
+        assert len(matches) == 1, f"Missing runtime-required header on {method.upper()} {path}"
+        assert matches[0]["required"] is True
+        assert matches[0]["schema"]["enum"] == ["web"]
     for path_item in snapshot["paths"].values():
         for method, operation in path_item.items():
             if method.lower() == "get":

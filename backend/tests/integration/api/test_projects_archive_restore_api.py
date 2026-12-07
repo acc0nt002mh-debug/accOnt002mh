@@ -141,6 +141,7 @@ def test_active_work_provider_can_block_archive(api_context) -> None:
 
 
 class _ActiveWork:
-    def has_active_work(self, project_id: str) -> bool:
+    def has_active_work(self, connection, project_id: str) -> bool:
+        assert connection.in_transaction
         del project_id
         return True

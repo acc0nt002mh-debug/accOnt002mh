@@ -1,10 +1,14 @@
 import type {
   HealthResponse,
+  ImportPathIn,
   ProjectCreate,
   ProjectListQuery,
   ProjectOut,
   ProjectPage,
   ProjectPatch,
+  SourceListQuery,
+  SourceOut,
+  SourcePage,
   SystemInfoResponse,
   WorkflowOut,
 } from "./contracts";
@@ -122,4 +126,39 @@ export function patchProject(pid: string, patch: ProjectPatch): Promise<ProjectO
 
 export function getProjectWorkflow(pid: string): Promise<WorkflowOut> {
   return apiRequest<WorkflowOut>("/projects/" + encodeURIComponent(pid) + "/workflow");
+}
+
+export function listProjectSources(pid: string, query: SourceListQuery = {}): Promise<SourcePage> {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) {
+      search.set(key, String(value));
+    }
+  }
+  const suffix = search.size > 0 ? "?" + search.toString() : "";
+  return apiRequest<SourcePage>(
+    "/projects/" + encodeURIComponent(pid) + "/sources" + suffix,
+  );
+}
+
+export function getSource(sid: string): Promise<SourceOut> {
+  return apiRequest<SourceOut>("/sources/" + encodeURIComponent(sid));
+}
+
+export function importProjectSourcePath(
+  pid: string,
+  command: ImportPathIn,
+  idempotencyKey: string,
+): Promise<SourceOut> {
+  return apiRequest<SourceOut>(
+    "/projects/" + encodeURIComponent(pid) + "/sources/import-path",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify(command),
+    },
+  );
 }

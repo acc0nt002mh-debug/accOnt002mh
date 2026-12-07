@@ -83,6 +83,7 @@ export function makeSystemInfoResponse(
     api_version: "1.0",
     limits: {
       max_upload_bytes: 1_048_576,
+      sync_import_max_bytes: 1_048_576,
       max_rows_page: 1_000,
       sniff_sample_rows: 20_480,
     },
