@@ -5,10 +5,12 @@ on:
     branches:
       - feature/x-agenticdb-app
       - feature/phase1a3-frontend-shell
+      - feature/phase1b-reviewed-intake
   push:
     branches:
       - feature/x-agenticdb-app
       - codex/phase1b-remediation-review
+      - codex/x-agenticdb-development
 
 permissions:
   contents: read

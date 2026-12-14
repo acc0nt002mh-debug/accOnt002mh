@@ -23,24 +23,44 @@
 /.venv/
 /venv/
 /backend/.venv/
+**/.venv/
+**/venv/
 __pycache__/
+**/__pycache__/
 *.py[cod]
 .pytest_cache/
+**/.pytest_cache/
 .mypy_cache/
+**/.mypy_cache/
 .ruff_cache/
+**/.ruff_cache/
+.import_linter_cache/
+**/.import_linter_cache/
 .coverage
+*.coverage
+coverage.xml
 /htmlcov/
+**/htmlcov/
 
 # Frontend dependencies and build output
 /node_modules/
 /frontend/node_modules/
+**/node_modules/
 /frontend/dist/
+dist/
+coverage/
+**/coverage/
+
+# Backend-local runtime data must never be published.
+/backend/data/
 
 # Local databases and database sidecars
 *.sqlite
 *.sqlite-*
 *.sqlite3
 *.sqlite3-*
+*-wal
+*-shm
 *.db
 *.db-*
 
