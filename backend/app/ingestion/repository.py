@@ -227,14 +227,69 @@ class SourceRepository:
         row = connection.execute(
             """
             SELECT COUNT(*) AS sources,
-                   SUM(CASE WHEN status = 'receiving' THEN 1 ELSE 0 END) AS receiving,
-                   SUM(CASE WHEN status = 'stored' THEN 1 ELSE 0 END) AS stored,
-                   SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed
-            FROM source_files WHERE project_id = ?
+                   SUM(CASE WHEN s.status = 'receiving' THEN 1 ELSE 0 END) AS receiving,
+                   SUM(CASE WHEN s.status = 'stored' THEN 1 ELSE 0 END) AS stored,
+                   SUM(CASE WHEN s.status = 'failed' AND COALESCE(upload_job.state, '')
+                            <> 'cancelled' THEN 1 ELSE 0 END) AS failed,
+                   SUM(CASE WHEN s.status = 'failed' AND upload_job.state = 'cancelled'
+                            THEN 1 ELSE 0 END) AS cancelled,
+                   SUM(CASE WHEN s.integrity_status = 'mismatch' THEN 1 ELSE 0 END)
+                       AS integrity_mismatch
+            FROM source_files AS s
+            LEFT JOIN jobs AS upload_job ON upload_job.id = (
+                SELECT latest.id FROM jobs AS latest
+                WHERE latest.project_id = s.project_id AND latest.source_id = s.id
+                  AND latest.kind = 'source_upload'
+                ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1
+            )
+            WHERE s.project_id = ?
             """,
             (project_id,),
         ).fetchone()
-        return {key: int(row[key] or 0) for key in ("sources", "receiving", "stored", "failed")}
+        return {
+            key: int(row[key] or 0)
+            for key in (
+                "sources",
+                "receiving",
+                "stored",
+                "failed",
+                "cancelled",
+                "integrity_mismatch",
+            )
+        }
+
+    def workflow_source_details(
+        self,
+        connection: sqlite3.Connection,
+        project_id: str,
+        limit: int,
+    ) -> tuple[sqlite3.Row, ...]:
+        rows = connection.execute(
+            """SELECT s.id, s.original_name, s.status, s.integrity_status,
+                      s.duplicate_of, s.created_at,
+                      j.id AS upload_job_id, j.state AS upload_job_state,
+                      j.progress_json AS upload_progress_json,
+                      j.error_code AS upload_error_code,
+                      (SELECT e.payload_json FROM job_events AS e
+                       WHERE e.job_id = j.id AND e.event_type = 'job.failed'
+                       ORDER BY e.event_no DESC LIMIT 1) AS upload_failure_payload_json,
+                      (SELECT e.payload_json FROM job_events AS e
+                       WHERE e.job_id = j.id AND e.event_type IN
+                             ('job.started', 'job.recovered', 'job.progress')
+                       ORDER BY e.event_no DESC LIMIT 1) AS upload_phase_payload_json
+               FROM source_files AS s
+               LEFT JOIN jobs AS j ON j.id = (
+                   SELECT latest.id FROM jobs AS latest
+                   WHERE latest.project_id = s.project_id AND latest.source_id = s.id
+                     AND latest.kind = 'source_upload'
+                   ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1
+               )
+               WHERE s.project_id = ?
+               ORDER BY s.created_at DESC, s.id DESC
+               LIMIT ?""",
+            (project_id, limit),
+        ).fetchall()
+        return tuple(rows)
 
     def list_page(
         self,

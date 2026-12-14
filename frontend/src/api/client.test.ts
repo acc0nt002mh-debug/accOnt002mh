@@ -4,6 +4,7 @@ import {
   createProject,
   getHealth,
   getProject,
+  getProjectSource,
   getProjectWorkflow,
   listProjects,
   patchProject,
@@ -175,6 +176,21 @@ describe("apiRequest", () => {
     });
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       "/api/v1/projects/01JTESTPROJECT00000000000000/workflow",
+    );
+  });
+
+  it("requests Source detail under its owning Project", async () => {
+    const projectId = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
+    const sourceId = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
+    const source = { id: sourceId, project_id: projectId };
+    const fetchMock = createMockFetch({
+      [`GET /api/v1/projects/${projectId}/sources/${sourceId}`]: { body: source },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getProjectSource(projectId, sourceId)).resolves.toEqual(source);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      `/api/v1/projects/${projectId}/sources/${sourceId}`,
     );
   });
 });

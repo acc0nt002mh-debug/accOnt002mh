@@ -13,13 +13,13 @@ export function Sidebar({ projectQuery }: { projectQuery: UseQueryResult<Project
 
   return (
     <aside
-      aria-label={`${activityId === "sessions" ? "Sessions" : "Workflow"} sidebar`}
+      aria-label={`${activityId === "sessions" ? "Projects" : "Workflow"} sidebar`}
       className="workspace-sidebar"
       id="workspace-sidebar"
       style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
     >
       <header className="sidebar-header">
-        <h2 id="sidebar-view-title">{activityId === "sessions" ? "Sessions" : "Workflow"}</h2>
+        <h2 id="sidebar-view-title">{activityId === "sessions" ? "Projects" : "Workflow"}</h2>
         <button
           aria-label="Close sidebar"
           className="icon-button sidebar-close-button"

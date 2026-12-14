@@ -38,7 +38,30 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         "/api/v1/projects/{pid}/workflow",
         "/api/v1/projects/{pid}/sources",
         "/api/v1/projects/{pid}/sources/import-path",
-        "/api/v1/sources/{sid}",
+        "/api/v1/projects/{pid}/sources/{sid}",
+        "/api/v1/projects/{pid}/sources/{sid}/conversions",
+        "/api/v1/projects/{pid}/datasets/{did}/sources/{sid}/conversions",
+        "/api/v1/projects/{pid}/jobs",
+        "/api/v1/projects/{pid}/jobs/{jid}",
+        "/api/v1/projects/{pid}/jobs/{jid}/cancel",
+        "/api/v1/projects/{pid}/jobs/{jid}/events",
+        "/api/v1/projects/{pid}/datasets",
+        "/api/v1/projects/{pid}/datasets/{did}",
+        "/api/v1/projects/{pid}/datasets/{did}/versions",
+        "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}",
+        "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/workflow",
+        "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/deletion-preview",
+        "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/deletion-operation",
+        "/api/v1/projects/{pid}/deletion-operations/{operation_id}/confirm",
+        "/api/v1/projects/{pid}/deletion-operations/{operation_id}",
+        "/api/v1/projects/{pid}/deletion-operations/{operation_id}/events",
+        "/api/v1/projects/{pid}/deletion-operations/{operation_id}/retry",
+        "/api/v1/projects/{pid}/upload-sessions",
+        "/api/v1/projects/{pid}/upload-sessions/{uid}",
+        "/api/v1/projects/{pid}/upload-sessions/{uid}/chunks/{index}",
+        "/api/v1/projects/{pid}/upload-sessions/{uid}/finalize",
+        "/api/v1/projects/{pid}/upload-sessions/{uid}/cancel",
+        "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/plans",
     }
     assert "securitySchemes" not in snapshot.get("components", {})
 
@@ -51,7 +74,73 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         ("post", "/api/v1/projects/{pid}/sources"): "upload_project_source",
         ("post", "/api/v1/projects/{pid}/sources/import-path"): "import_project_source_path",
         ("get", "/api/v1/projects/{pid}/sources"): "list_project_sources",
-        ("get", "/api/v1/sources/{sid}"): "get_source",
+        ("get", "/api/v1/projects/{pid}/sources/{sid}"): "get_project_source",
+        (
+            "post",
+            "/api/v1/projects/{pid}/sources/{sid}/conversions",
+        ): "create_legacy_source_conversion_job",
+        (
+            "post",
+            "/api/v1/projects/{pid}/datasets/{did}/sources/{sid}/conversions",
+        ): "create_dataset_source_conversion_job",
+        ("get", "/api/v1/projects/{pid}/jobs"): "list_project_jobs",
+        ("get", "/api/v1/projects/{pid}/jobs/{jid}"): "get_job",
+        ("post", "/api/v1/projects/{pid}/jobs/{jid}/cancel"): "cancel_job",
+        ("get", "/api/v1/projects/{pid}/jobs/{jid}/events"): "stream_job_events",
+        ("get", "/api/v1/projects/{pid}/datasets"): "list_project_datasets",
+        ("post", "/api/v1/projects/{pid}/datasets"): "create_project_dataset",
+        ("get", "/api/v1/projects/{pid}/datasets/{did}"): "get_project_dataset",
+        ("get", "/api/v1/projects/{pid}/datasets/{did}/versions"): "list_dataset_versions",
+        (
+            "get",
+            "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}",
+        ): "get_dataset_version",
+        (
+            "get",
+            "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/workflow",
+        ): "get_dataset_version_workflow",
+        (
+            "post",
+            "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/deletion-preview",
+        ): "preview_dataset_version_deletion",
+        (
+            "get",
+            "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/deletion-operation",
+        ): "get_dataset_version_deletion_operation",
+        (
+            "post",
+            "/api/v1/projects/{pid}/deletion-operations/{operation_id}/confirm",
+        ): "confirm_dataset_version_deletion",
+        (
+            "get",
+            "/api/v1/projects/{pid}/deletion-operations/{operation_id}",
+        ): "get_deletion_operation",
+        (
+            "get",
+            "/api/v1/projects/{pid}/deletion-operations/{operation_id}/events",
+        ): "get_deletion_operation_events",
+        (
+            "post",
+            "/api/v1/projects/{pid}/deletion-operations/{operation_id}/retry",
+        ): "retry_deletion_cleanup",
+        ("post", "/api/v1/projects/{pid}/upload-sessions"): "create_upload_session",
+        ("get", "/api/v1/projects/{pid}/upload-sessions/{uid}"): "get_upload_session",
+        (
+            "put",
+            "/api/v1/projects/{pid}/upload-sessions/{uid}/chunks/{index}",
+        ): "put_upload_chunk",
+        (
+            "post",
+            "/api/v1/projects/{pid}/upload-sessions/{uid}/finalize",
+        ): "finalize_upload_session",
+        (
+            "post",
+            "/api/v1/projects/{pid}/upload-sessions/{uid}/cancel",
+        ): "cancel_upload_session",
+        (
+            "post",
+            "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/plans",
+        ): "plan_dataset_analysis",
     }
     for (method, path), operation_id in expected_operations.items():
         operation = snapshot["paths"][path][method]
@@ -67,7 +156,7 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         for method, operation in path_item.items()
         if method.lower() == "get"
     ]
-    assert len(get_operations) == 7
+    assert len(get_operations) == 19
     assert all(operation.get("x-xadb-read-only") is True for operation in get_operations)
 
     for path_item in snapshot["paths"].values():
@@ -126,7 +215,7 @@ def test_committed_snapshot_matches_the_real_fastapi_application() -> None:
         for method, operation in path_item.items()
         if method.lower() in write_methods
     ]
-    assert len(write_operations) == 4
+    assert len(write_operations) == 16
     for method, path, operation in write_operations:
         operation_parameters = operation.get("parameters", [])
         matches = [

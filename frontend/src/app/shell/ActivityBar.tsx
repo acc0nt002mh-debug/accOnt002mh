@@ -3,10 +3,10 @@ import { ActivityButton } from "./ActivityButton";
 import { useShellLayout } from "./useShellLayout";
 
 interface ActivityBarProps {
-  hasActiveSession: boolean;
+  hasActiveProject: boolean;
 }
 
-export function ActivityBar({ hasActiveSession }: ActivityBarProps) {
+export function ActivityBar({ hasActiveProject }: ActivityBarProps) {
   const { activityId, sidebarCollapsed, activateActivity } = useShellLayout();
 
   return (
@@ -17,7 +17,7 @@ export function ActivityBar({ hasActiveSession }: ActivityBarProps) {
           <ActivityButton
             key={activity.id}
             activity={activity}
-            disabled={activity.requiresSession && !hasActiveSession}
+            disabled={activity.requiresProject && !hasActiveProject}
             expanded={selected && !sidebarCollapsed}
             selected={selected}
             onClick={() => activateActivity(activity.id)}

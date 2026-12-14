@@ -23,21 +23,21 @@ export function ArchivedSessionsPanel({
   const invalidCursor = query.error instanceof ApiProblemError && query.error.code === "CURSOR_INVALID";
 
   return (
-    <section aria-labelledby="archived-sessions-title" className="home-section">
-      <h2 id="archived-sessions-title">Archived sessions</h2>
+  <section aria-labelledby="archived-projects-title" className="home-section">
+      <h2 id="archived-projects-title">Archived Projects</h2>
       {invalidCursor ? (
         <ErrorPanel
-          title="Archived sessions page expired"
+          title="Archived Projects page expired"
           message={getApiErrorMessage(query.error)}
           onRetry={onFirstPage}
-          retryLabel="Show archived sessions"
+          retryLabel="Show archived Projects"
         />
       ) : (
         <QueryBoundary
           query={query}
-          loadingLabel="Loading archived sessions..."
-          emptyTitle="No archived sessions on this page"
-          errorTitle="Archived sessions unavailable"
+          loadingLabel="Loading archived Projects..."
+          emptyTitle="No archived Projects on this page"
+          errorTitle="Archived Projects unavailable"
           isEmpty={(page) => page.items.length === 0}
         >
           {(page) => {

@@ -12,13 +12,13 @@ def test_app_lifespan_migrates_only_the_configured_temporary_workspace(
     tmp_path: Path,
 ) -> None:
     workspace = tmp_path / "isolated-workspace"
-    settings = Settings(_env_file=None, workspace_dir=workspace)
+    settings = Settings(_env_file=None, host="127.0.0.1", port=18441, workspace_dir=workspace)
     app = create_app(settings)
     assert not workspace.exists()
 
     with TestClient(
         app,
-        base_url="http://127.0.0.1:8000",
+        base_url="http://127.0.0.1:18441",
         raise_server_exceptions=False,
     ) as client:
         assert client.get("/api/v1/health").status_code == 200

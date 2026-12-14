@@ -41,6 +41,7 @@ _AUDIT_DETAIL_KEYS: dict[str, frozenset[str]] = {
         {"source_id", "sha256", "size_bytes", "detected_format", "duplicate_of"}
     ),
     "source.failed": frozenset({"source_id", "code"}),
+    "dataset_version.deleted": frozenset({"deletion_operation_id", "counts"}),
 }
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 _SAFE_CODE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
@@ -87,6 +88,22 @@ def _validate_details(action: str, details: dict[str, Any] | None) -> dict[str, 
             raise ValueError("Audit source format is invalid.")
         if key == "code" and (type(value) is not str or not _SAFE_CODE.fullmatch(value)):
             raise ValueError("Audit failure codes must be safe identifiers.")
+        if key == "deletion_operation_id" and (
+            type(value) is not str or not _SAFE_ID.fullmatch(value) or len(value) != 26
+        ):
+            raise ValueError("Audit deletion details must contain a safe operation ID.")
+        if key == "counts":
+            if type(value) is not dict or set(value) != {
+                "jobs",
+                "job_events",
+                "profiles",
+                "contexts",
+                "artifacts",
+                "owned_files",
+            }:
+                raise ValueError("Audit deletion counts are invalid.")
+            if any(type(count) is not int or count < 0 for count in value.values()):
+                raise ValueError("Audit deletion counts are invalid.")
     canonical_bytes(values)
     return values
 
@@ -128,6 +145,9 @@ class AuditService:
         if action.startswith("project."):
             if object_type != "project" or project_id != object_id:
                 raise ValueError("Project audit events must identify their project object.")
+        elif action == "dataset_version.deleted":
+            if object_type != "dataset_version" or project_id is None:
+                raise ValueError("Dataset Version audit events must identify their Project.")
         else:
             if (
                 object_type != "source_file"
@@ -194,7 +214,13 @@ class AuditService:
                 or row["actor_kind"] not in ("user", "agent", "system")
                 or row["action"] not in _AUDIT_DETAIL_KEYS
                 or row["object_type"]
-                != ("project" if str(row["action"]).startswith("project.") else "source_file")
+                != (
+                    "project"
+                    if str(row["action"]).startswith("project.")
+                    else "dataset_version"
+                    if row["action"] == "dataset_version.deleted"
+                    else "source_file"
+                )
             ):
                 return ChainVerification(ok=False, first_bad_seq=sequence)
             if row["prev_hash"] != previous_hash:
@@ -212,6 +238,9 @@ class AuditService:
                 _validate_details(str(row["action"]), details)
                 if str(row["action"]).startswith("project."):
                     if row["project_id"] != row["object_id"]:
+                        return ChainVerification(ok=False, first_bad_seq=sequence)
+                elif row["action"] == "dataset_version.deleted":
+                    if row["project_id"] is None or "deletion_operation_id" not in details:
                         return ChainVerification(ok=False, first_bad_seq=sequence)
                 elif row["project_id"] is None or details.get("source_id") != row["object_id"]:
                     return ChainVerification(ok=False, first_bad_seq=sequence)

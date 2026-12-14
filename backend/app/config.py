@@ -23,10 +23,21 @@ class Settings(BaseSettings):
 
     env: Literal["dev", "prod"] = "dev"
     host: str = "127.0.0.1"
-    port: int = Field(default=8000, ge=1, le=65535)
+    port: int = Field(default=18441, ge=1, le=65535)
     api_version: str = "1.0"
     max_upload_bytes: int = Field(default=50_000_000, gt=0)
     sync_import_max_bytes: int = Field(default=50_000_000, gt=0)
+    max_source_file_bytes: int = Field(default=4_294_967_296, gt=0)
+    conversion_memory_limit: str = "2GB"
+    conversion_temp_directory_limit_bytes: int = Field(default=10_737_418_240, gt=0)
+    conversion_threads: int = Field(default=2, ge=1, le=4)
+    minimum_free_disk_bytes: int = Field(default=2_147_483_648, ge=0)
+    upload_chunk_bytes: int = Field(default=16_777_216, ge=1_048_576, le=64_000_000)
+    upload_session_ttl_hours: int = Field(default=24, ge=1, le=168)
+    max_active_upload_sessions: int = Field(default=1, ge=1, le=4)
+    max_active_uploads_per_project: int = Field(default=1, ge=1, le=2)
+    project_storage_budget_bytes: int = Field(default=21_474_836_480, gt=0)
+    workspace_storage_budget_bytes: int = Field(default=107_374_182_400, gt=0)
     max_rows_page: int = Field(default=1000, gt=0)
     sniff_sample_rows: int = Field(default=20_480, gt=0)
     workspace_dir: Path = Path("data")
@@ -120,6 +131,6 @@ class Settings(BaseSettings):
                 item.strip().casefold() for item in self.allowed_origins.split(",") if item.strip()
             )
         if self.env == "dev":
-            return ("http://localhost:5173", "http://127.0.0.1:5173")
+            return ("http://127.0.0.1:5262",)
         host = f"[{self.host}]" if ":" in self.host else self.host
         return (f"http://{host}:{self.port}",)

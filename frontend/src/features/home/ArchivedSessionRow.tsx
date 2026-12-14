@@ -2,10 +2,10 @@ import { useState } from "react";
 import { getApiErrorMessage } from "../../api/errors";
 import type { ProjectOut } from "../../api/contracts";
 import { SessionListItem } from "../../components/SessionListItem";
-import { useRestoreSession } from "../projects/hooks";
+import { useRestoreProject } from "../projects/hooks";
 
 export function ArchivedSessionRow({ project }: { project: ProjectOut }) {
-  const restoreSession = useRestoreSession();
+  const restoreSession = useRestoreProject();
   const [error, setError] = useState<string | null>(null);
 
   return (

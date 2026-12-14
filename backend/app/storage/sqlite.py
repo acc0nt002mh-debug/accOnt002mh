@@ -10,6 +10,26 @@ from typing import Literal
 BUSY_TIMEOUT_MS = 5000
 
 
+class _XAgenticDBConnection(sqlite3.Connection):
+    deletion_operation_id: str | None = None
+
+
+@contextmanager
+def deletion_authorization(
+    connection: sqlite3.Connection,
+    operation_id: str,
+) -> Iterator[None]:
+    if not isinstance(connection, _XAgenticDBConnection) or not connection.in_transaction:
+        raise RuntimeError("Deletion authorization requires an application write transaction.")
+    if connection.deletion_operation_id is not None:
+        raise RuntimeError("Nested deletion authorization is not allowed.")
+    connection.deletion_operation_id = operation_id
+    try:
+        yield
+    finally:
+        connection.deletion_operation_id = None
+
+
 class Database:
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
@@ -20,8 +40,14 @@ class Database:
             self.path,
             timeout=BUSY_TIMEOUT_MS / 1000,
             isolation_level=None,
+            factory=_XAgenticDBConnection,
         )
         connection.row_factory = sqlite3.Row
+        connection.create_function(
+            "xadb_deletion_operation_id",
+            0,
+            lambda: connection.deletion_operation_id,
+        )
         try:
             journal_mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
             connection.execute("PRAGMA foreign_keys=ON")

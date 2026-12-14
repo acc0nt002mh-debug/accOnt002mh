@@ -9,10 +9,10 @@ interface ActivityButtonProps {
 }
 
 function ActivityGlyph({ icon }: { icon: ActivityDefinition["icon"] }) {
-  return icon === "sessions" ? (
+  return icon === "projects" ? (
     <svg aria-hidden="true" viewBox="0 0 20 20" focusable="false">
-      <rect x="3" y="3" width="11" height="11" rx="1.5" />
-      <path d="M6 16.5h10.5V6" />
+      <path d="M2.5 6.5h6l1.5 2h7.5v8.5h-15z" />
+      <path d="M2.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h4.1l1.6 2h6.7c.7 0 1.3.6 1.3 1.3v1.7" />
     </svg>
   ) : (
     <svg aria-hidden="true" viewBox="0 0 20 20" focusable="false">

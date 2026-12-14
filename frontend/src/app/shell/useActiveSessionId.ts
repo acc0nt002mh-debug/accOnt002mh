@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
 
-export function useActiveSessionId(): string | undefined {
+export function useActiveProjectId(): string | undefined {
   return useParams().pid;
 }

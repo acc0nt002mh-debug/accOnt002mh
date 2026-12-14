@@ -11,7 +11,7 @@ function CreatedPage() {
   return (
     <section>
       <h1>Project created</h1>
-      <button onClick={() => void navigate(-1)} type="button">Start another session</button>
+      <button onClick={() => void navigate(-1)} type="button">Start another Project</button>
     </section>
   );
 }
@@ -53,13 +53,13 @@ function createdResponse(id = PROJECT_ALPHA_ID) {
   });
 }
 
-describe("CreateSessionForm idempotency", () => {
+describe("Project creation idempotency", () => {
   it("keeps the name field, error, and submit action in a responsive vertical form flow", () => {
     const { fetchMock } = createFetchMock([]);
     renderForm(fetchMock);
 
-    const name = screen.getByRole("textbox", { name: "Session name" });
-    const submit = screen.getByRole("button", { name: "Create session" });
+    const name = screen.getByRole("textbox", { name: "Project name" });
+    const submit = screen.getByRole("button", { name: "Create Project" });
     const form = submit.closest("form");
 
     expect(form).toHaveClass("create-session-form");
@@ -75,10 +75,10 @@ describe("CreateSessionForm idempotency", () => {
     const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) => pendingResponse);
     renderForm(fetchMock);
     const user = userEvent.setup();
-    const name = screen.getByRole("textbox", { name: "Session name" });
-    const submit = screen.getByRole("button", { name: "Create session" });
+    const name = screen.getByRole("textbox", { name: "Project name" });
+    const submit = screen.getByRole("button", { name: "Create Project" });
 
-    await user.type(name, "Pending session");
+    await user.type(name, "Pending Project");
     await user.click(submit);
 
     expect(name).toBeDisabled();
@@ -87,7 +87,7 @@ describe("CreateSessionForm idempotency", () => {
     expect(await screen.findByRole("heading", { name: "Project created" })).toBeInTheDocument();
   });
 
-  it("associates an active-name conflict with the session name field", async () => {
+  it("associates an active-name conflict with the Project name field", async () => {
     const { fetchMock } = createFetchMock([
       new Response(
         JSON.stringify({
@@ -105,18 +105,18 @@ describe("CreateSessionForm idempotency", () => {
     ]);
     renderForm(fetchMock);
     const user = userEvent.setup();
-    const name = screen.getByRole("textbox", { name: "Session name" });
-    const form = screen.getByRole("button", { name: "Create session" }).closest("form");
+    const name = screen.getByRole("textbox", { name: "Project name" });
+    const form = screen.getByRole("button", { name: "Create Project" }).closest("form");
 
     await user.type(name, "Already active");
-    await user.click(screen.getByRole("button", { name: "Create session" }));
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "An active Project already uses this name.",
     );
     expect(name).toHaveAttribute("aria-invalid", "true");
-    expect(name).toHaveAttribute("aria-describedby", "session-name-error");
-    expect(form?.lastElementChild).toHaveTextContent("Create session");
+    expect(name).toHaveAttribute("aria-describedby", "project-name-error");
+    expect(form?.lastElementChild).toHaveTextContent("Create Project");
   });
 
   it("reuses one key when retrying the same failed creation operation", async () => {
@@ -128,12 +128,12 @@ describe("CreateSessionForm idempotency", () => {
     ]);
     renderForm(fetchMock);
     const user = userEvent.setup();
-    const name = screen.getByRole("textbox", { name: "Session name" });
+    const name = screen.getByRole("textbox", { name: "Project name" });
     await user.type(name, "Retryable");
-    await user.click(screen.getByRole("button", { name: "Create session" }));
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("backend could not be reached");
 
-    await user.click(screen.getByRole("button", { name: "Create session" }));
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
     expect(await screen.findByRole("heading", { name: "Project created" })).toBeInTheDocument();
     expect(uuid).toHaveBeenCalledOnce();
     expect(operations).toEqual([
@@ -159,13 +159,13 @@ describe("CreateSessionForm idempotency", () => {
     renderForm(fetchMock);
     const user = userEvent.setup();
 
-    await user.type(screen.getByRole("textbox", { name: "Session name" }), "Retryable");
-    await user.click(screen.getByRole("button", { name: "Create session" }));
+    await user.type(screen.getByRole("textbox", { name: "Project name" }), "Retryable");
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
     expect(await screen.findByRole("heading", { name: "Project created" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Start another session" }));
-    await user.type(screen.getByRole("textbox", { name: "Session name" }), "Retryable");
-    await user.click(screen.getByRole("button", { name: "Create session" }));
+    await user.click(screen.getByRole("button", { name: "Start another Project" }));
+    await user.type(screen.getByRole("textbox", { name: "Project name" }), "Retryable");
+    await user.click(screen.getByRole("button", { name: "Create Project" }));
     expect(await screen.findAllByRole("heading", { name: "Project created" })).toHaveLength(1);
 
     expect(uuid).toHaveBeenCalledTimes(2);

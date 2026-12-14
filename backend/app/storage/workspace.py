@@ -14,6 +14,11 @@ class Workspace:
     def database_path(self) -> Path:
         return self.root / "meta.sqlite3"
 
+    @property
+    def recovery_hold_path(self) -> Path:
+        """Marker an offline restore process keeps present until recovery is complete."""
+        return self.root / ".xadb-recovery-in-progress"
+
     def ensure_layout(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         (self.root / "projects").mkdir(exist_ok=True)
@@ -52,6 +57,12 @@ class Workspace:
         if not _PROJECT_ID.fullmatch(project_id):
             raise ValueError("Project ID is invalid.")
         return self.root / "locks" / "project-ingestion" / f"{project_id}.lock"
+
+    def project_writer_lock_path(self, project_id: str) -> Path:
+        if not _PROJECT_ID.fullmatch(project_id):
+            raise ValueError("Project ID is invalid.")
+        relative = f"locks/project-writers/{project_id}.lock"
+        return self.resolve_relative(relative)
 
     def relative_path(self, path: Path | str) -> str:
         candidate = Path(path).resolve()

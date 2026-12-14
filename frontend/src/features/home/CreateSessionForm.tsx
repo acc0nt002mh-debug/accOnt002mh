@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { ApiProblemError, getApiErrorMessage } from "../../api/errors";
 import { Field } from "../../components/Field";
-import { useCreateSession } from "../projects/hooks";
+import { useCreateProject } from "../projects/hooks";
 
 interface CreateOperation {
   fingerprint: string;
@@ -12,7 +12,7 @@ interface CreateOperation {
 export function CreateSessionForm() {
   const [name, setName] = useState("");
   const operation = useRef<CreateOperation | null>(null);
-  const createSession = useCreateSession();
+  const createSession = useCreateProject();
   const navigate = useNavigate();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -40,20 +40,20 @@ export function CreateSessionForm() {
 
   return (
     <section aria-labelledby="create-session-title" className="home-section">
-      <h2 id="create-session-title">Create a session</h2>
+      <h2 id="create-session-title">Create a Project</h2>
       <form className="create-session-form" onSubmit={submit}>
         <Field
           error={nameTaken ? error : undefined}
-          htmlFor="session-name"
-          label="Session name"
+          htmlFor="project-name"
+          label="Project name"
         >
           <input
-            aria-describedby={nameTaken ? "session-name-error" : undefined}
+            aria-describedby={nameTaken ? "project-name-error" : undefined}
             aria-invalid={nameTaken}
             autoComplete="off"
             className="field__input"
             disabled={createSession.isPending}
-            id="session-name"
+            id="project-name"
             name="name"
             onChange={(event) => {
               setName(event.currentTarget.value);
@@ -65,7 +65,7 @@ export function CreateSessionForm() {
         </Field>
         {error && !nameTaken ? <p className="field__error" role="alert">{error}</p> : null}
         <button className="button" disabled={createSession.isPending} type="submit">
-          {createSession.isPending ? "Creating session..." : "Create session"}
+          {createSession.isPending ? "Creating Project..." : "Create Project"}
         </button>
       </form>
     </section>

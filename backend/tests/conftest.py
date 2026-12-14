@@ -56,17 +56,26 @@ def _make_settings(**overrides: Any) -> Settings:
         "import_roots": {},
     }
     values.update(overrides)
+    if values["env"] == "dev" and values["allowed_origins"] is None:
+        # Include legacy origins for existing unit cases; shipped dev config uses 5262 only.
+        values["allowed_origins"] = (
+            "http://localhost:5173,http://127.0.0.1:5173,http://127.0.0.1:5262"
+        )
     return Settings(_env_file=None, **values)
 
 
 @pytest.fixture
-def settings_factory() -> Callable[..., Settings]:
-    return _make_settings
+def settings_factory(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Settings]:
+    def factory(**overrides: Any) -> Settings:
+        overrides.setdefault("workspace_dir", tmp_path_factory.mktemp("xadb-workspace"))
+        return _make_settings(**overrides)
+
+    return factory
 
 
 @pytest.fixture
-def settings() -> Settings:
-    return _make_settings()
+def settings(settings_factory: Callable[..., Settings]) -> Settings:
+    return settings_factory()
 
 
 @pytest.fixture
@@ -86,9 +95,12 @@ def client(app: FastAPI) -> TestClient:
 @pytest.fixture
 def client_factory() -> Callable[[Settings | None], TestClient]:
     def factory(settings: Settings | None = None) -> TestClient:
+        active_settings = settings or _make_settings()
+        host = active_settings.host
+        display_host = f"[{host}]" if ":" in host else host
         return TestClient(
-            create_app(settings or _make_settings()),
-            base_url="http://127.0.0.1:8000",
+            create_app(active_settings),
+            base_url=f"http://{display_host}:{active_settings.port}",
             raise_server_exceptions=False,
         )
 

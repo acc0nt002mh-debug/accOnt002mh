@@ -54,15 +54,15 @@ describe("SessionManagementModal", () => {
   it("traps keyboard focus, closes on Escape, and restores focus to the switcher", async () => {
     renderSwitcher(activeSessionsRoute());
     const user = userEvent.setup();
-    const trigger = screen.getByRole("button", { name: "Alpha" });
+    const trigger = screen.getByRole("button", { name: "Current Project: Alpha" });
     await user.click(trigger);
-    const dialog = await screen.findByRole("dialog", { name: "Sessions" });
-    const closeButton = screen.getByRole("button", { name: "Close session management" });
+    const dialog = await screen.findByRole("dialog", { name: "Projects" });
+    const closeButton = screen.getByRole("button", { name: "Close Projects" });
 
     await waitFor(() => expect(closeButton).toHaveFocus());
     fireEvent.keyDown(closeButton, { key: "Tab", shiftKey: true });
-    expect(screen.getByRole("button", { name: "+ New Session" })).toHaveFocus();
-    fireEvent.keyDown(screen.getByRole("button", { name: "+ New Session" }), { key: "Tab" });
+    expect(screen.getByRole("button", { name: "+ New Project" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("button", { name: "+ New Project" }), { key: "Tab" });
     expect(closeButton).toHaveFocus();
     fireEvent.keyDown(dialog, { key: "Escape" });
 
@@ -70,17 +70,17 @@ describe("SessionManagementModal", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("switches the URL to the selected session and closes the dialog", async () => {
+  it("switches the URL to the selected Project and closes the dialog", async () => {
     const { router } = renderSwitcher(activeSessionsRoute());
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Alpha" }));
+    await user.click(screen.getByRole("button", { name: "Current Project: Alpha" }));
     await user.click(await screen.findByRole("link", { name: "Beta" }));
 
     expect(router.state.location.pathname).toBe(`/p/${PROJECT_BETA_ID}`);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("requires confirmation before archiving and returns Home after archiving the active session", async () => {
+  it("requires confirmation before archiving and returns Home after archiving the active Project", async () => {
     const { fetchMock, router } = renderSwitcher({
       ...activeSessionsRoute(),
       [`PATCH /api/v1/projects/${PROJECT_ALPHA_ID}`]: {
@@ -88,10 +88,10 @@ describe("SessionManagementModal", () => {
       },
     });
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Alpha" }));
+    await user.click(screen.getByRole("button", { name: "Current Project: Alpha" }));
     await user.click(await screen.findByRole("button", { name: "Archive Alpha" }));
     expect(
-      screen.getByText("Archive session? Archived sessions stay stored and can be restored."),
+      screen.getByText("Archive Project? Its Sources and workflow history remain stored and it can be restored."),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(fetchMock.mock.calls.some((call) => (call[1]?.method ?? "GET") === "PATCH")).toBe(false);

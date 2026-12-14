@@ -5,8 +5,13 @@ from typing import cast
 from fastapi import Request
 
 from app.config import Settings
+from app.datasets.service import DatasetService
+from app.deletion.service import DeletionService
 from app.idempotency.store import IdempotencyStore
+from app.ingestion.resumable_service import UploadSessionService
 from app.ingestion.service import SourceService
+from app.jobs.service import JobService
+from app.planner.service import PlannerService
 from app.projects.service import ProjectService
 from app.storage.sqlite import Database
 
@@ -29,3 +34,23 @@ def get_idempotency_store(request: Request) -> IdempotencyStore:
 
 def get_source_service(request: Request) -> SourceService:
     return cast(SourceService, request.app.state.source_service)
+
+
+def get_job_service(request: Request) -> JobService:
+    return cast(JobService, request.app.state.job_service)
+
+
+def get_dataset_service(request: Request) -> DatasetService:
+    return cast(DatasetService, request.app.state.dataset_service)
+
+
+def get_deletion_service(request: Request) -> DeletionService:
+    return cast(DeletionService, request.app.state.deletion_service)
+
+
+def get_upload_session_service(request: Request) -> UploadSessionService:
+    return cast(UploadSessionService, request.app.state.upload_session_service)
+
+
+def get_planner_service(request: Request) -> PlannerService:
+    return cast(PlannerService, request.app.state.planner_service)

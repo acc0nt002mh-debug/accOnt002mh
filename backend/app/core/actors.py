@@ -12,6 +12,7 @@ AuditAction = Literal[
     "source.receive_started",
     "source.stored",
     "source.failed",
+    "dataset_version.deleted",
 ]
 
 

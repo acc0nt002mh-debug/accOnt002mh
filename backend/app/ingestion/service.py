@@ -54,13 +54,19 @@ from app.ingestion.repository import (
 )
 from app.ingestion.sniff_magic import UnsupportedSourceFormatError, detect_source_format
 from app.ingestion.upload import copy_stream_to_staging, is_read_only, set_read_only
+from app.jobs.diagnostics import capture_failure
 from app.projects.models import (
     ProjectCounts,
+    WorkflowIntegrityStatus,
     WorkflowNextAction,
+    WorkflowReasonCode,
+    WorkflowReasonCount,
+    WorkflowSourceDetail,
     WorkflowStage,
     WorkflowStageState,
 )
 from app.projects.repository import ProjectRepository
+from app.projects.workflow import WORKFLOW_SOURCE_DETAILS_LIMIT, workflow_job_detail
 from app.storage.commit import StagedCommit, StagedCommitFinalizationError
 from app.storage.sqlite import Database
 from app.storage.workspace import Workspace
@@ -756,7 +762,15 @@ class SourceService:
                 ) from None
             if isinstance(error, sqlite3.Error):
                 raise_sqlite_error(error)
-            _LOGGER.exception("Source intake failed (source_id=%s).", source_id)
+            failure = capture_failure(error, conversion=False)
+            _LOGGER.error(
+                "Source intake failed (source_id=%s); error_category=%s "
+                "exception_type=%s safe_stack_frames=%s",
+                source_id,
+                failure.error_category,
+                failure.exception_type,
+                failure.stack_frames,
+            )
             raise DomainError(
                 "INTERNAL_ERROR",
                 "The backend could not complete source intake.",
@@ -797,6 +811,121 @@ class SourceService:
                 )
         except sqlite3.Error as error:
             raise_sqlite_error(error)
+
+    def begin_resumable_intake_in_transaction(
+        self,
+        connection: sqlite3.Connection,
+        *,
+        project_id: str,
+        source_id: str,
+        original_name: str,
+        actor: Actor | None = None,
+    ) -> None:
+        if not connection.in_transaction:
+            raise RuntimeError("Resumable Source intake requires the caller's transaction.")
+        self._require_project_active_in_transaction(connection, project_id)
+        timestamp = utc_timestamp(self.clock.now())
+        self.repository.insert_receiving(
+            connection,
+            source_id=source_id,
+            project_id=project_id,
+            original_name=sanitise_filename(original_name),
+            imported_via="upload",
+            created_at=timestamp,
+        )
+        self.audit.append(
+            connection,
+            actor or Actor(),
+            "source.receive_started",
+            "source_file",
+            source_id,
+            project_id=project_id,
+            details={"source_id": source_id},
+        )
+
+    def mark_resumable_intake_failed_in_transaction(
+        self,
+        connection: sqlite3.Connection,
+        *,
+        project_id: str,
+        source_id: str,
+        failure_code: str,
+    ) -> None:
+        if not connection.in_transaction:
+            raise RuntimeError("Resumable Source failure requires the caller's transaction.")
+        if self.repository.mark_failed(connection, source_id, project_id):
+            self.audit.append(
+                connection,
+                Actor(kind="system"),
+                "source.failed",
+                "source_file",
+                source_id,
+                project_id=project_id,
+                details={"source_id": source_id, "code": failure_code},
+            )
+
+    def finalize_resumable_staged_file(
+        self,
+        *,
+        project_id: str,
+        source_id: str,
+        original_name: str,
+        staged_path: Path,
+        hash_result: HashResult,
+        detected_format: SourceFormat,
+        on_stored: Callable[[sqlite3.Connection], None] | None = None,
+    ) -> SourceOut:
+        stage_dir = self.workspace.staging_dir(project_id, source_id)
+        if staged_path.parent.resolve() != stage_dir.resolve():
+            raise ValueError("Resumable Source staging path is invalid.")
+        manifest = self._initial_manifest(
+            source_id=source_id,
+            project_id=project_id,
+            original_name=original_name,
+            imported_via="upload",
+            detected_format=detected_format,
+            hash_result=hash_result,
+            idempotency=None,
+        )
+        self._complete_manifest(stage_dir, manifest, staged_path)
+        pending_cleanup = False
+        try:
+            with self._project_ingestion_lock(project_id):
+                with _LOCKS.hold(("content", project_id, hash_result.sha256)):
+                    manifest, created = self._finalize_filesystem(stage_dir, manifest, staged_path)
+                    try:
+                        source, _body, stored_rel_path = self._store_completed(
+                            manifest, Actor(kind="system"), on_stored=on_stored
+                        )
+                        if stored_rel_path != manifest.stored_rel_path:
+                            pending_cleanup = not self._cleanup_unreferenced_final_artifact(
+                                manifest
+                            )
+                    except Exception:
+                        if created:
+                            pending_cleanup = not self._cleanup_unreferenced_final_artifact(
+                                manifest
+                            )
+                        raise
+            if not pending_cleanup:
+                self._cleanup_staging(project_id, source_id)
+            return source
+        except Exception as error:
+            try:
+                with self.database.unit_of_work() as connection:
+                    self.mark_resumable_intake_failed_in_transaction(
+                        connection,
+                        project_id=project_id,
+                        source_id=source_id,
+                        failure_code=_failure_code(error),
+                    )
+            except sqlite3.Error:
+                _LOGGER.error(
+                    "Could not record failed resumable Source intake; source_id=%s", source_id
+                )
+            if not pending_cleanup:
+                self._cleanup_staging(project_id, source_id)
+            raise
 
     def _initial_manifest(
         self,
@@ -925,6 +1054,8 @@ class SourceService:
         self,
         manifest: _CompletedSource,
         actor: Actor,
+        *,
+        on_stored: Callable[[sqlite3.Connection], None] | None = None,
     ) -> tuple[SourceOut, str | None, str]:
         final_path = self._resolve_final_path(manifest)
         self._require_hash_match(final_path, manifest)
@@ -958,6 +1089,8 @@ class SourceService:
                         )
                         if record is not None:
                             cached_response_body = record.response_body
+                    if on_stored is not None:
+                        on_stored(connection)
                     return source, cached_response_body, stored_rel_path
                 if existing["status"] != "receiving":
                     raise DomainError(
@@ -1014,6 +1147,8 @@ class SourceService:
                         response_status=201,
                         response_body=response_body,
                     )
+                if on_stored is not None:
+                    on_stored(connection)
                 return source, response_body, stored_rel_path
         except sqlite3.Error as error:
             raise_sqlite_error(error)
@@ -1062,9 +1197,16 @@ class SourceService:
                         project_id=project_id,
                         details={"source_id": source_id, "code": code},
                     )
-        except sqlite3.Error:
-            _LOGGER.exception(
-                "Could not mark source failed (source_id=%s, code=%s).", source_id, code
+        except sqlite3.Error as error:
+            failure = capture_failure(error, conversion=False)
+            _LOGGER.error(
+                "Could not mark source failed (source_id=%s, code=%s); "
+                "error_category=%s exception_type=%s safe_stack_frames=%s",
+                source_id,
+                code,
+                failure.error_category,
+                failure.exception_type,
+                failure.stack_frames,
             )
 
     def _cleanup_staging(self, project_id: str, source_id: str) -> bool:
@@ -1098,8 +1240,16 @@ class SourceService:
             if os.path.lexists(stage_dir):
                 raise OSError("Source staging artifacts remain after cleanup.")
             return True
-        except Exception:
-            _LOGGER.exception("Could not clean source staging (source_id=%s).", source_id)
+        except Exception as error:
+            failure = capture_failure(error, conversion=False)
+            _LOGGER.error(
+                "Could not clean source staging (source_id=%s); error_category=%s "
+                "exception_type=%s safe_stack_frames=%s",
+                source_id,
+                failure.error_category,
+                failure.exception_type,
+                failure.stack_frames,
+            )
             if stage_dir is not None and os.path.lexists(stage_dir):
                 _LOGGER.error("Source staging artifacts remain (source_id=%s).", source_id)
             return False
@@ -1135,10 +1285,15 @@ class SourceService:
                     return False
                 _remove_final_file(final_path)
             return True
-        except Exception:
-            _LOGGER.exception(
-                "Could not clean an unreferenced source artifact (source_id=%s).",
+        except Exception as error:
+            failure = capture_failure(error, conversion=False)
+            _LOGGER.error(
+                "Could not clean an unreferenced source artifact (source_id=%s); "
+                "error_category=%s exception_type=%s safe_stack_frames=%s",
                 manifest.source_id,
+                failure.error_category,
+                failure.exception_type,
+                failure.stack_frames,
             )
             return False
 
@@ -1231,8 +1386,12 @@ class SourceService:
                         ).fetchall()
                     else:
                         rows = connection.execute(
-                            "SELECT * FROM source_files WHERE project_id = ? "
-                            "AND status = 'receiving' AND id > ? ORDER BY id LIMIT 100",
+                            "SELECT s.* FROM source_files AS s WHERE s.project_id = ? "
+                            "AND s.status = 'receiving' AND s.id > ? "
+                            "AND NOT EXISTS (SELECT 1 FROM upload_sessions AS u "
+                            "WHERE u.project_id = s.project_id AND u.source_id = s.id "
+                            "AND u.state IN ('active', 'finalizing')) "
+                            "ORDER BY s.id LIMIT 100",
                             (project_id, last_id),
                         ).fetchall()
             except sqlite3.Error as error:
@@ -1316,10 +1475,15 @@ class SourceService:
                 manifest = self._read_manifest(stage_dir)
                 if manifest.source_id != source_id or manifest.project_id != project_id:
                     raise ValueError("The source completion manifest does not match its intent.")
-            except (OSError, ValueError, TypeError, KeyError):
-                _LOGGER.exception(
-                    "Could not verify pending source artifact cleanup (source_id=%s).",
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                failure = capture_failure(error, conversion=False)
+                _LOGGER.error(
+                    "Could not verify pending source artifact cleanup (source_id=%s); "
+                    "error_category=%s exception_type=%s safe_stack_frames=%s",
                     source_id,
+                    failure.error_category,
+                    failure.exception_type,
+                    failure.stack_frames,
                 )
                 return
             if not self._cleanup_unreferenced_final_artifact(manifest):
@@ -1335,14 +1499,14 @@ class SourceService:
         except (OSError, PayloadTooLargeError):
             return False
 
-    def get(self, source_id: str) -> SourceOut:
+    def get_for_project(self, project_id: str, source_id: str) -> SourceOut:
         try:
             with self.database.unit_of_work(write=False) as connection:
-                row = self.repository.get(connection, source_id)
+                row = self.repository.get_for_project(connection, source_id, project_id)
                 if row is None:
                     raise DomainError(
                         "SOURCE_NOT_FOUND",
-                        "The requested source was not found.",
+                        "The requested source was not found in this Project.",
                         status_code=404,
                     )
                 return source_out(row)
@@ -1399,10 +1563,15 @@ class SourceService:
         except sqlite3.Error as error:
             raise_sqlite_error(error)
 
-    def counts_for_project(self, project_id: str) -> ProjectCounts:
+    def counts_for_project(
+        self, project_id: str, connection: sqlite3.Connection | None = None
+    ) -> ProjectCounts:
         try:
-            with self.database.connection() as connection:
+            if connection is not None:
                 sources = self.repository.count_stored(connection, project_id)
+            else:
+                with self.database.connection() as owned_connection:
+                    sources = self.repository.count_stored(owned_connection, project_id)
             return ProjectCounts(sources=sources, datasets=0, valid_versions=0)
         except sqlite3.Error as error:
             raise_sqlite_error(error)
@@ -1411,20 +1580,84 @@ class SourceService:
         try:
             with self.database.connection() as connection:
                 counts = self.repository.workflow_counts(connection, project_id)
+                rows = self.repository.workflow_source_details(
+                    connection, project_id, WORKFLOW_SOURCE_DETAILS_LIMIT + 1
+                )
         except sqlite3.Error as error:
             raise_sqlite_error(error)
-        if counts["receiving"] > 0:
-            status: Literal["not_started", "running", "needs_attention", "done"] = "running"
-        elif counts["failed"] > 0:
-            status = "needs_attention"
+        if counts["failed"] > 0 or counts["cancelled"] > 0 or counts["integrity_mismatch"] > 0:
+            status: Literal["not_started", "running", "needs_attention", "done"] = "needs_attention"
+        elif counts["receiving"] > 0:
+            status = "running"
         elif counts["stored"] > 0:
             status = "done"
         else:
             status = "not_started"
+
+        details: list[WorkflowSourceDetail] = []
+        for row in rows[:WORKFLOW_SOURCE_DETAILS_LIMIT]:
+            upload_job = None
+            if row["upload_job_id"] is not None:
+                upload_job = workflow_job_detail(
+                    {
+                        "id": row["upload_job_id"],
+                        "state": row["upload_job_state"],
+                        "progress_json": row["upload_progress_json"],
+                        "error_code": row["upload_error_code"],
+                        "failure_payload_json": row["upload_failure_payload_json"],
+                        "phase_payload_json": row["upload_phase_payload_json"],
+                    }
+                )
+            intake_status = row["status"]
+            integrity_status = {
+                "ok": "verified",
+                "unverified": "unverified",
+                "mismatch": "mismatch",
+            }.get(row["integrity_status"], "unverified")
+            reasons: list[str] = []
+            if intake_status == "receiving":
+                reasons.append("intake_in_progress")
+            elif intake_status == "failed":
+                reasons.append(
+                    "intake_cancelled"
+                    if upload_job is not None and upload_job.state == "cancelled"
+                    else "intake_failed"
+                )
+            if integrity_status == "mismatch":
+                reasons.append("integrity_mismatch")
+            details.append(
+                WorkflowSourceDetail(
+                    source_id=str(row["id"]),
+                    filename=str(row["original_name"]),
+                    intake_status=intake_status,
+                    integrity_status=cast(WorkflowIntegrityStatus, integrity_status),
+                    duplicate_content=row["duplicate_of"] is not None,
+                    upload_job=upload_job,
+                    reason_codes=tuple(cast(WorkflowReasonCode, reason) for reason in reasons),
+                    next_action=WorkflowNextAction(
+                        label=("Review intake" if reasons else "Open Sources"),
+                        route=f"/p/{project_id}/sources#source-{row['id']}",
+                    ),
+                )
+            )
+
+        reason_counts = tuple(
+            WorkflowReasonCount(code=cast(WorkflowReasonCode, code), count=counts[key])
+            for code, key in (
+                ("intake_in_progress", "receiving"),
+                ("intake_failed", "failed"),
+                ("intake_cancelled", "cancelled"),
+                ("integrity_mismatch", "integrity_mismatch"),
+            )
+            if counts[key] > 0
+        )
         return {
             "intake": WorkflowStageState(
                 status=status,
                 detail_counts=counts,
+                reason_counts=reason_counts,
+                source_details=tuple(details),
+                source_details_truncated=len(rows) > WORKFLOW_SOURCE_DETAILS_LIMIT,
                 next_action=WorkflowNextAction(
                     label="Open Sources", route=f"/p/{project_id}/sources"
                 ),

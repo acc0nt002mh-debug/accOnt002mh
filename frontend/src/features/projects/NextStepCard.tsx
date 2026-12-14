@@ -1,15 +1,25 @@
 import { Link } from "react-router";
-import type { WorkflowOut } from "../../api/contracts";
-import { getWorkflowStageLabel } from "./workflowStageLabels";
+import type { JobOut, WorkflowOut } from "../../api/contracts";
+import { getProjectNextActionPresentation } from "./projectOverviewPresentation";
 
-export function NextStepCard({ workflow }: { workflow: WorkflowOut }) {
-  const nextStage = workflow.next_stage;
-  const nextAction = workflow.stages.find((stage) => stage.stage === nextStage)?.next_action;
+export function NextStepCard({
+  projectId,
+  workflow,
+  jobs = [],
+}: {
+  projectId: string;
+  workflow: WorkflowOut;
+  jobs?: JobOut[];
+}) {
+  const presentation = getProjectNextActionPresentation(workflow, projectId, jobs);
   return (
-    <section aria-labelledby="next-step-title" className="next-step-card">
-      <h2 id="next-step-title">Next step</h2>
-      <p>{nextStage ? getWorkflowStageLabel(nextStage) : "All planned stages are complete."}</p>
-      {nextAction?.route ? <Link to={nextAction.route}>{nextAction.label}</Link> : null}
+    <section
+      aria-labelledby="project-next-action-title"
+      className={`next-step-card${presentation.complete ? " next-step-card--complete" : ""}`}
+    >
+      <h2 id="project-next-action-title">Next Action</h2>
+      <p>{presentation.message}</p>
+      {presentation.link ? <Link to={presentation.link.route}>{presentation.link.label}</Link> : null}
     </section>
   );
 }

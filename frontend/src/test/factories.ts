@@ -42,9 +42,13 @@ export function makeWorkflowResponse(overrides: Partial<WorkflowOut> = {}): Work
       stage,
       status: "not_started" as const,
       detail_counts: {},
+      reason_counts: [],
+      source_details: [],
+      source_details_truncated: false,
       next_action: null,
     })),
     next_stage: "intake",
+    datasets: [],
     ...overrides,
   };
 }

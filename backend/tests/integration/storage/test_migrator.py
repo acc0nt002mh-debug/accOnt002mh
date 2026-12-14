@@ -13,12 +13,15 @@ from app.storage.sqlite import Database
 _PROJECT_ID = "00000000000000000000000001"
 
 
-def test_init_migration_applies_once_records_checksum_and_creates_only_phase_1a_tables(
+def test_init_migration_applies_once_records_checksum_and_creates_phase_1a_tables(
     tmp_path: Path,
 ) -> None:
     database = Database(tmp_path / "first.sqlite3")
-    migration_dir = Path(__file__).parents[3] / "app" / "storage" / "migrations"
-    migration_file = migration_dir / "0001_init.sql"
+    source_dir = Path(__file__).parents[3] / "app" / "storage" / "migrations"
+    migration_dir = tmp_path / "initial_migration"
+    migration_dir.mkdir()
+    migration_file = source_dir / "0001_init.sql"
+    shutil.copy2(migration_file, migration_dir / migration_file.name)
     expected_checksum = hashlib.sha256(migration_file.read_bytes()).hexdigest()
 
     first = Migrator(database, migration_dir).apply_all()
@@ -62,6 +65,13 @@ def test_migration_records_are_strict_and_fk_delete_policy_is_restrict(database:
                 "source_files",
                 "audit_events",
                 "idempotency_records",
+                "jobs",
+                "job_events",
+                "datasets",
+                "artifacts",
+                "dataset_versions",
+                "dataset_profiles",
+                "dataset_intelligence_contexts",
             )
         )
 
@@ -141,3 +151,40 @@ def test_strict_tables_reject_values_that_cannot_be_losslessly_coerced(database:
                 """,
                 ("00000000000000000000000003", sqlite3.Binary(b"not text")),
             )
+
+
+def test_v8_database_upgrades_through_additive_deletion_guards(tmp_path: Path) -> None:
+    migrations = Path(__file__).parents[3] / "app" / "storage" / "migrations"
+    v8_dir = tmp_path / "migrations-v8"
+    v8_dir.mkdir()
+    for version in range(1, 9):
+        migration = next(migrations.glob(f"{version:04d}_*.sql"))
+        shutil.copy2(migration, v8_dir / migration.name)
+
+    database = Database(tmp_path / "upgrade-from-v8.sqlite3")
+    initial = Migrator(database, v8_dir).apply_all()
+    assert [record.version for record in initial] == list(range(1, 9))
+
+    upgraded = Migrator(database, migrations).apply_all()
+    assert [record.version for record in upgraded] == [9, 10, 11]
+    with database.connection() as connection:
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert connection.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 11
+        trigger_names = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'trigger'"
+            ).fetchall()
+        }
+        assert {
+            "dataset_versions_delete_requires_active_scope",
+            "dataset_profiles_delete_requires_active_scope",
+            "dataset_contexts_delete_requires_active_scope",
+            "published_artifacts_delete_requires_active_scope",
+            "jobs_delete_requires_active_scope",
+            "job_events_delete_requires_active_scope",
+            "deletion_operations_exit_requires_consumed_authorizations",
+            "deletion_operations_exit_requires_deleted_version",
+            "deletion_operations_exit_requires_retired_scope",
+        } <= trigger_names
+    assert Migrator(database, migrations).apply_all() == ()

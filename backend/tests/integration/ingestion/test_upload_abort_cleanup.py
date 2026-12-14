@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +14,13 @@ from app.projects.models import ProjectCreate
 
 
 def test_stream_abort_marks_attempt_failed_audits_and_removes_staging(
-    tmp_path: Path, settings_factory: Any
+    tmp_path: Path,
+    settings_factory: Any,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
+    sentinel = r"XADB_PRIVATE_SENTINEL_C:\Users\synthetic\secret.csv"
+
     class AbortedUpload:
         def __init__(self) -> None:
             self.calls = 0
@@ -23,18 +29,26 @@ def test_stream_abort_marks_attempt_failed_audits_and_removes_staging(
             self.calls += 1
             if self.calls == 1:
                 return b"a,b\n1,2\n"
-            raise OSError("simulated client disconnect")
+            raise OSError(5, "XADB_PRIVATE_INTAKE_MESSAGE", sentinel)
 
     app = create_app(settings_factory(workspace_dir=tmp_path / "workspace"))
     with TestClient(app, base_url="http://127.0.0.1:8000"):
         project = app.state.project_service.create(ProjectCreate(name="Abort test"), Actor())
         with pytest.raises(DomainError) as failure:
-            app.state.source_service.receive_upload(
-                project.id,
-                AbortedUpload(),
-                "partial.csv",  # type: ignore[arg-type]
-            )
+            with caplog.at_level(logging.ERROR, logger="xagenticdb"):
+                app.state.source_service.receive_upload(
+                    project.id,
+                    AbortedUpload(),
+                    "partial.csv",  # type: ignore[arg-type]
+                )
         assert failure.value.code == "INTERNAL_ERROR"
+        assert sentinel not in failure.value.detail
+        assert "XADB_PRIVATE_INTAKE_MESSAGE" not in caplog.text
+        assert sentinel not in caplog.text
+        assert all(sentinel not in record.getMessage() for record in caplog.records)
+        captured_stderr = capsys.readouterr().err
+        assert "XADB_PRIVATE_INTAKE_MESSAGE" not in captured_stderr
+        assert sentinel not in captured_stderr
 
         with app.state.database.connection() as connection:
             row = connection.execute(

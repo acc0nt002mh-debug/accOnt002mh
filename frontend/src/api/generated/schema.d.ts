@@ -91,6 +91,299 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{pid}/datasets/{did}/sources/{sid}/conversions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Source Conversion */
+        post: operations["create_dataset_source_conversion_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/sources/{sid}/conversions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Legacy Source Conversion
+         * @deprecated
+         */
+        post: operations["create_legacy_source_conversion_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Project Jobs */
+        get: operations["list_project_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/jobs/{jid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/jobs/{jid}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Job */
+        post: operations["cancel_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/jobs/{jid}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream Job Events */
+        get: operations["stream_job_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Project Datasets */
+        get: operations["list_project_datasets"];
+        put?: never;
+        /** Create Project Dataset */
+        post: operations["create_project_dataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets/{did}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project Dataset */
+        get: operations["get_project_dataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets/{did}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dataset Versions */
+        get: operations["list_dataset_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dataset Version */
+        get: operations["get_dataset_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/workflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dataset Version Workflow */
+        get: operations["get_dataset_version_workflow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/deletion-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Dataset Version Deletion */
+        post: operations["preview_dataset_version_deletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/deletion-operation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dataset Version Deletion Operation */
+        get: operations["get_dataset_version_deletion_operation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/deletion-operations/{operation_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Dataset Version Deletion */
+        post: operations["confirm_dataset_version_deletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/deletion-operations/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deletion Operation */
+        get: operations["get_deletion_operation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/deletion-operations/{operation_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deletion Operation Events */
+        get: operations["get_deletion_operation_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/deletion-operations/{operation_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Deletion Cleanup */
+        post: operations["retry_deletion_cleanup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{pid}/sources": {
         parameters: {
             query?: never;
@@ -126,17 +419,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sources/{sid}": {
+    "/api/v1/projects/{pid}/sources/{sid}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Source */
-        get: operations["get_source"];
+        /** Get Project Source */
+        get: operations["get_project_source"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/upload-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Upload Session */
+        post: operations["create_upload_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/upload-sessions/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Upload Session */
+        get: operations["get_upload_session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/upload-sessions/{uid}/chunks/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Upload Chunk */
+        put: operations["put_upload_chunk"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/upload-sessions/{uid}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalize Upload Session */
+        post: operations["finalize_upload_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/upload-sessions/{uid}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Upload Session */
+        post: operations["cancel_upload_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{pid}/datasets/{did}/versions/{vid}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan Dataset Analysis */
+        post: operations["plan_dataset_analysis"];
         delete?: never;
         options?: never;
         head?: never;
@@ -147,6 +542,65 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnalysisPlan */
+        AnalysisPlan: {
+            /**
+             * Plan Schema Version
+             * @constant
+             */
+            plan_schema_version: 1;
+            /** Project Id */
+            project_id: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Dataset Version Id */
+            dataset_version_id: string;
+            /** User Intent */
+            user_intent: string;
+            /** Tasks */
+            tasks: components["schemas"]["AnalysisPlanTask"][];
+            /** Uncertainties */
+            uncertainties: string[];
+            /** Safety Considerations */
+            safety_considerations: string[];
+            privacy: components["schemas"]["PlanPrivacy"];
+            /**
+             * Execution Status
+             * @constant
+             */
+            execution_status: "not_executed";
+            /**
+             * User Approval Required
+             * @constant
+             */
+            user_approval_required: true;
+        };
+        /** AnalysisPlanRequest */
+        AnalysisPlanRequest: {
+            /** User Intent */
+            user_intent: string;
+        };
+        /** AnalysisPlanTask */
+        AnalysisPlanTask: {
+            /**
+             * Task Id
+             * @enum {string}
+             */
+            task_id: "quality_review" | "intent_summary" | "temporal_summary";
+            /** Title */
+            title: string;
+            /** Required Columns */
+            required_columns: string[];
+            /** Dependencies */
+            dependencies: string[];
+            /** Required Tools */
+            required_tools: components["schemas"]["ProposedTool"][];
+            estimated_resources: components["schemas"]["ResourceEstimate"];
+            /** Expected Outputs */
+            expected_outputs: string[];
+            /** Data Quality Prerequisites */
+            data_quality_prerequisites: string[];
+        };
         /** Body_upload_project_source */
         Body_upload_project_source: {
             /**
@@ -154,6 +608,253 @@ export interface components {
              * @description Original source file to store immutably.
              */
             file: string;
+        };
+        /** ColumnSchema */
+        ColumnSchema: {
+            /** Position */
+            position: number;
+            /** Column Id */
+            column_id: string;
+            /** Name */
+            name: string;
+            /** Logical Type */
+            logical_type: string;
+            /** Null Count */
+            null_count: number;
+            /** Empty String Count */
+            empty_string_count: number;
+            /** Type Conflict Count */
+            type_conflict_count: number;
+            /**
+             * Inference
+             * @enum {string}
+             */
+            inference: "full_data_census" | "identifier_preserved" | "text_fallback" | "preserved_parquet_schema";
+        };
+        /** ConversionCreateIn */
+        ConversionCreateIn: {
+            /** Dataset Id */
+            dataset_id?: string | null;
+            options?: components["schemas"]["ConversionOptions"];
+        };
+        /** ConversionOptions */
+        ConversionOptions: {
+            /**
+             * Schema Policy
+             * @default raw_text_first
+             * @constant
+             */
+            schema_policy: "raw_text_first";
+            /**
+             * Malformed Record Policy
+             * @default fail
+             * @constant
+             */
+            malformed_record_policy: "fail";
+        };
+        /** DatasetCreateIn */
+        DatasetCreateIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+        };
+        /** DatasetSummary */
+        DatasetSummary: {
+            /** Id */
+            id: string;
+            /** Project Id */
+            project_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Created At */
+            created_at: string;
+            /** Version Count */
+            version_count: number;
+        };
+        /** DatasetVersion */
+        DatasetVersion: {
+            /** Id */
+            id: string;
+            /** Project Id */
+            project_id: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Row Count */
+            row_count: number;
+            /** Column Count */
+            column_count: number;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Raw Text Artifact Id */
+            raw_text_artifact_id: string | null;
+            /** Parquet Artifact Id */
+            parquet_artifact_id: string;
+            /** Parquet Sha256 */
+            parquet_sha256: string;
+            /** Parquet Size Bytes */
+            parquet_size_bytes: number;
+            /** Schema */
+            schema: components["schemas"]["ColumnSchema"][];
+            /** Conversion Manifest */
+            conversion_manifest: {
+                [key: string]: unknown;
+            };
+            /** Created At */
+            created_at: string;
+        };
+        /** DatasetVersionDeletionConfirmIn */
+        DatasetVersionDeletionConfirmIn: {
+            /** Preview Id */
+            preview_id: string;
+            /** Impact Digest */
+            impact_digest: string;
+            /**
+             * Explicit Confirmation
+             * @constant
+             */
+            explicit_confirmation: true;
+        };
+        /** DatasetVersionDeletionImpact */
+        DatasetVersionDeletionImpact: {
+            /** Jobs */
+            jobs: number;
+            /** Job Events */
+            job_events: number;
+            /** Profiles */
+            profiles: number;
+            /** Contexts */
+            contexts: number;
+            /** Artifacts */
+            artifacts: number;
+            /** Owned Files */
+            owned_files: number;
+            /** Estimated Bytes */
+            estimated_bytes: number;
+            /** Shared Artifacts Preserved */
+            shared_artifacts_preserved: number;
+            /** Shared Files Preserved */
+            shared_files_preserved: number;
+        };
+        /** DatasetVersionDeletionPreviewOut */
+        DatasetVersionDeletionPreviewOut: {
+            /** Preview Id */
+            preview_id: string;
+            /**
+             * Target Type
+             * @default dataset_version
+             * @constant
+             */
+            target_type: "dataset_version";
+            /** Project Id */
+            project_id: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Dataset Name */
+            dataset_name: string;
+            /** Version Id */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Impact Digest */
+            impact_digest: string;
+            /** Expires At */
+            expires_at: string;
+            impact: components["schemas"]["DatasetVersionDeletionImpact"];
+        };
+        /** DatasetVersionDetail */
+        DatasetVersionDetail: {
+            version: components["schemas"]["DatasetVersion"];
+            /** Profile */
+            profile: {
+                [key: string]: unknown;
+            };
+        };
+        /** DatasetVersionWorkflowOut */
+        DatasetVersionWorkflowOut: {
+            /** Project Id */
+            project_id: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Version Id */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Nodes */
+            nodes: components["schemas"]["WorkflowNodeOut"][];
+            next_action: components["schemas"]["WorkflowReadNextAction"] | null;
+        };
+        /** DeletionEventBatch */
+        DeletionEventBatch: {
+            snapshot: components["schemas"]["DeletionOperationOut"];
+            /** Events */
+            events: components["schemas"]["DeletionEventOut"][];
+        };
+        /** DeletionEventOut */
+        DeletionEventOut: {
+            /** Event Id */
+            event_id: number;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "deletion.previewed" | "deletion.protecting" | "deletion.records_removed" | "deletion.cleanup_progress" | "deletion.cleanup_failed" | "deletion.completed" | "deletion.expired";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "previewed" | "protecting" | "cleanup_pending" | "cleanup_failed" | "completed" | "expired";
+            /** Stage */
+            stage: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Created At */
+            created_at: string;
+        };
+        /** DeletionOperationOut */
+        DeletionOperationOut: {
+            /** Operation Id */
+            operation_id: string;
+            /**
+             * Target Type
+             * @constant
+             */
+            target_type: "dataset_version";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "previewed" | "protecting" | "cleanup_pending" | "cleanup_failed" | "completed" | "expired";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "review" | "protecting" | "removing_records" | "cleaning_files" | "complete" | "expired";
+            impact: components["schemas"]["DatasetVersionDeletionImpact"];
+            /** Files Pending */
+            files_pending: number;
+            /** Files Cleaned */
+            files_cleaned: number;
+            /** Files Preserved */
+            files_preserved: number;
+            /** Failure Code */
+            failure_code?: string | null;
+            /** Retry Count */
+            retry_count: number;
+            /** Last Event Id */
+            last_event_id: number;
+            /** Status Url */
+            status_url: string;
+            /** Events Url */
+            events_url: string;
         };
         /** HealthOut */
         HealthOut: {
@@ -179,6 +880,83 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** JobOut */
+        JobOut: {
+            /** Id */
+            id: string;
+            /** Project Id */
+            project_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "source_upload" | "source_conversion" | "source_profile";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "cancel_requested" | "succeeded" | "failed" | "cancelled";
+            progress: components["schemas"]["JobProgress"];
+            /** Phase */
+            phase?: ("source_loading" | "source_integrity_check" | "resource_preflight" | "csv_sniffing" | "raw_text_writing" | "raw_identity_verification" | "ndjson_text_staging" | "schema_census" | "typed_parquet_writing" | "profiling" | "parquet_validation" | "raw_parquet_validation" | "typed_parquet_validation" | "source_revalidation" | "artifact_hashing" | "publication" | "existing_parquet_validation") | null;
+            /** Failure Stage */
+            failure_stage?: ("source_loading" | "source_integrity_check" | "resource_preflight" | "csv_sniffing" | "raw_text_writing" | "raw_identity_verification" | "ndjson_text_staging" | "schema_census" | "typed_parquet_writing" | "profiling" | "parquet_validation" | "raw_parquet_validation" | "typed_parquet_validation" | "source_revalidation" | "artifact_hashing" | "publication" | "existing_parquet_validation") | null;
+            /** Error Category */
+            error_category?: ("conversion" | "input_format" | "integrity" | "resource_limit" | "storage_io" | "database" | "worker_internal" | "publication") | null;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Attempt */
+            attempt: number;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Last Event Id */
+            last_event_id: number;
+        };
+        /** JobPage */
+        JobPage: {
+            /** Items */
+            items: components["schemas"]["JobOut"][];
+            /** Limit */
+            limit: number;
+        };
+        /** JobProgress */
+        JobProgress: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "queued" | "validating" | "converting" | "verifying" | "publishing" | "profiling";
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Unit
+             * @default items
+             * @enum {string}
+             */
+            unit: "items" | "bytes" | "rows";
+        };
         /** LimitsOut */
         LimitsOut: {
             /** Max Upload Bytes */
@@ -189,6 +967,39 @@ export interface components {
             max_rows_page: number;
             /** Sniff Sample Rows */
             sniff_sample_rows: number;
+        };
+        /** PlanPrivacy */
+        PlanPrivacy: {
+            /**
+             * Provider
+             * @constant
+             */
+            provider: "deterministic_local";
+            /**
+             * Raw Rows Included
+             * @constant
+             */
+            raw_rows_included: false;
+            /**
+             * Raw Values Included
+             * @constant
+             */
+            raw_values_included: false;
+            /**
+             * Filesystem Paths Included
+             * @constant
+             */
+            filesystem_paths_included: false;
+            /**
+             * Remote Provider Used
+             * @constant
+             */
+            remote_provider_used: false;
+            /**
+             * Remote Consent Required Before Any Remote Use
+             * @constant
+             */
+            remote_consent_required_before_any_remote_use: true;
         };
         /** Problem */
         Problem: {
@@ -286,6 +1097,30 @@ export interface components {
             /** Status */
             status?: ("active" | "archived") | null;
         };
+        /** ProposedTool */
+        ProposedTool: {
+            /**
+             * Tool Id
+             * @enum {string}
+             */
+            tool_id: "duckdb.read_only_profile" | "duckdb.read_only_aggregate" | "duckdb.read_only_temporal_summary";
+            /**
+             * Availability
+             * @constant
+             */
+            availability: "proposal_only_not_executed";
+            /** Purpose */
+            purpose: string;
+        };
+        /** ResourceEstimate */
+        ResourceEstimate: {
+            /** Memory Budget Bytes */
+            memory_budget_bytes: number;
+            /** Full Dataset Scan Expected */
+            full_dataset_scan_expected: boolean;
+            /** Bounded Output Rows */
+            bounded_output_rows: number;
+        };
         /** SourceOut */
         SourceOut: {
             /** Id */
@@ -355,6 +1190,162 @@ export interface components {
              */
             llm_mode: "off";
         };
+        /** UploadChunkOut */
+        UploadChunkOut: {
+            /** Index */
+            index: number;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** UploadSessionCreateIn */
+        UploadSessionCreateIn: {
+            /** Original Name */
+            original_name: string;
+            /** Expected Size Bytes */
+            expected_size_bytes: number;
+            /** Expected Sha256 */
+            expected_sha256?: string | null;
+        };
+        /** UploadSessionOut */
+        UploadSessionOut: {
+            /** Id */
+            id: string;
+            /** Project Id */
+            project_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Original Name */
+            original_name: string;
+            /** Expected Size Bytes */
+            expected_size_bytes: number;
+            /** Expected Sha256 */
+            expected_sha256: string | null;
+            /** Chunk Size Bytes */
+            chunk_size_bytes: number;
+            /** Chunk Count */
+            chunk_count: number;
+            /** Received Bytes */
+            received_bytes: number;
+            /** Received Chunks */
+            received_chunks: components["schemas"]["UploadChunkOut"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "finalizing" | "completed" | "cancelled" | "failed" | "expired";
+            /** Expires At */
+            expires_at: string;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** WorkflowActionRef */
+        WorkflowActionRef: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "open_sources" | "open_datasets" | "open_dataset_version" | "choose_dataset_for_conversion";
+            /** Route */
+            route: string;
+        };
+        /** WorkflowDatasetOperation */
+        WorkflowDatasetOperation: {
+            /** Job Id */
+            job_id: string;
+            /** Source Id */
+            source_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "cancel_requested" | "succeeded" | "failed" | "cancelled";
+            /** Stage */
+            stage?: ("queued" | "validating" | "converting" | "verifying" | "publishing" | "profiling") | null;
+            /** Phase */
+            phase?: ("source_loading" | "source_integrity_check" | "resource_preflight" | "csv_sniffing" | "raw_text_writing" | "raw_identity_verification" | "ndjson_text_staging" | "schema_census" | "typed_parquet_writing" | "profiling" | "parquet_validation" | "raw_parquet_validation" | "typed_parquet_validation" | "source_revalidation" | "artifact_hashing" | "publication" | "existing_parquet_validation") | null;
+            /**
+             * Recovered
+             * @default false
+             */
+            recovered: boolean;
+        };
+        /** WorkflowDatasetSummary */
+        WorkflowDatasetSummary: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Name */
+            name: string;
+            /** Version Count */
+            version_count: number;
+            latest_valid_version?: components["schemas"]["WorkflowVersionSummary"] | null;
+            /**
+             * Latest Valid Nodes
+             * @default []
+             */
+            latest_valid_nodes: components["schemas"]["WorkflowNodeOut"][];
+            /** Last Activity */
+            last_activity: string;
+            /**
+             * Attention State
+             * @default none
+             * @enum {string}
+             */
+            attention_state: "none" | "needs_attention";
+            /** Attention Version Id */
+            attention_version_id?: string | null;
+            /** Attention Stage */
+            attention_stage?: ("canonical" | "baseline_profile" | "extended_profile" | "explore" | "quality" | "cleaning_proposal" | "plan") | null;
+            /** Attention Reason Code */
+            attention_reason_code?: ("canonical_valid" | "integrity_mismatch" | "publication_metadata_invalid" | "baseline_profile_valid" | "baseline_profile_missing" | "baseline_profile_invalid" | "canonical_required" | "profile_run_unavailable" | "explore_unavailable" | "quality_unavailable" | "cleaning_proposal_unavailable" | "plan_unavailable" | "intake_failed" | "intake_cancelled" | "intake_in_progress" | "conversion_failed" | "conversion_cancelled" | "conversion_in_progress" | "publication_invalid" | "source_without_version" | "no_source" | "no_dataset") | null;
+            latest_operation?: components["schemas"]["WorkflowDatasetOperation"] | null;
+        };
+        /** WorkflowJobDetail */
+        WorkflowJobDetail: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "cancel_requested" | "succeeded" | "failed" | "cancelled";
+            /** Stage */
+            stage?: ("queued" | "validating" | "converting" | "verifying" | "publishing" | "profiling") | null;
+            /** Phase */
+            phase?: ("source_loading" | "source_integrity_check" | "resource_preflight" | "csv_sniffing" | "raw_text_writing" | "raw_identity_verification" | "ndjson_text_staging" | "schema_census" | "typed_parquet_writing" | "profiling" | "parquet_validation" | "raw_parquet_validation" | "typed_parquet_validation" | "source_revalidation" | "artifact_hashing" | "publication" | "existing_parquet_validation") | null;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Unit
+             * @default items
+             * @enum {string}
+             */
+            unit: "items" | "bytes" | "rows";
+            /** Failure Stage */
+            failure_stage?: ("source_loading" | "source_integrity_check" | "resource_preflight" | "csv_sniffing" | "raw_text_writing" | "raw_identity_verification" | "ndjson_text_staging" | "schema_census" | "typed_parquet_writing" | "profiling" | "parquet_validation" | "raw_parquet_validation" | "typed_parquet_validation" | "source_revalidation" | "artifact_hashing" | "publication" | "existing_parquet_validation") | null;
+            /** Error Category */
+            error_category?: ("conversion" | "input_format" | "integrity" | "resource_limit" | "storage_io" | "database" | "worker_internal" | "publication") | null;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Recovered
+             * @default false
+             */
+            recovered: boolean;
+        };
         /** WorkflowNextAction */
         WorkflowNextAction: {
             /** Label */
@@ -362,12 +1353,119 @@ export interface components {
             /** Route */
             route: string;
         };
+        /** WorkflowNodeOut */
+        WorkflowNodeOut: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "canonical" | "baseline_profile" | "extended_profile" | "explore" | "quality" | "cleaning_proposal" | "plan";
+            /**
+             * Scope
+             * @default version
+             * @constant
+             */
+            scope: "version";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unavailable" | "blocked" | "ready" | "running" | "done" | "failed" | "cancelled";
+            /** Reason Code */
+            reason_code?: ("canonical_valid" | "integrity_mismatch" | "publication_metadata_invalid" | "baseline_profile_valid" | "baseline_profile_missing" | "baseline_profile_invalid" | "canonical_required" | "profile_run_unavailable" | "explore_unavailable" | "quality_unavailable" | "cleaning_proposal_unavailable" | "plan_unavailable" | "intake_failed" | "intake_cancelled" | "intake_in_progress" | "conversion_failed" | "conversion_cancelled" | "conversion_in_progress" | "publication_invalid" | "source_without_version" | "no_source" | "no_dataset") | null;
+            /**
+             * Depends On
+             * @default []
+             */
+            depends_on: ("canonical" | "baseline_profile" | "extended_profile" | "explore" | "quality" | "cleaning_proposal" | "plan")[];
+            action?: components["schemas"]["WorkflowActionRef"] | null;
+            /**
+             * Evidence Refs
+             * @default []
+             */
+            evidence_refs: ("dataset_version" | "conversion_job" | "published_artifact" | "baseline_profile")[];
+            /**
+             * Optional
+             * @default false
+             */
+            optional: boolean;
+        };
         /** WorkflowOut */
         WorkflowOut: {
             /** Stages */
             stages: components["schemas"]["WorkflowStageOut"][];
             /** Next Stage */
             next_stage: ("intake" | "canonical" | "explore" | "profile" | "quality" | "cleaning_proposal") | null;
+            /**
+             * Datasets
+             * @default []
+             */
+            datasets: components["schemas"]["WorkflowDatasetSummary"][];
+            next_action?: components["schemas"]["WorkflowReadNextAction"] | null;
+        };
+        /** WorkflowReadNextAction */
+        WorkflowReadNextAction: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "attention_required" | "wait_for_job" | "add_source" | "create_dataset" | "choose_dataset_for_conversion" | "capability_unavailable" | "open_dataset_version";
+            /** Dataset Id */
+            dataset_id?: string | null;
+            /** Version Id */
+            version_id?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Stage */
+            stage?: ("canonical" | "baseline_profile" | "extended_profile" | "explore" | "quality" | "cleaning_proposal" | "plan") | ("intake" | "canonical" | "explore" | "profile" | "quality" | "cleaning_proposal") | null;
+            /** Reason Code */
+            reason_code?: ("canonical_valid" | "integrity_mismatch" | "publication_metadata_invalid" | "baseline_profile_valid" | "baseline_profile_missing" | "baseline_profile_invalid" | "canonical_required" | "profile_run_unavailable" | "explore_unavailable" | "quality_unavailable" | "cleaning_proposal_unavailable" | "plan_unavailable" | "intake_failed" | "intake_cancelled" | "intake_in_progress" | "conversion_failed" | "conversion_cancelled" | "conversion_in_progress" | "publication_invalid" | "source_without_version" | "no_source" | "no_dataset") | ("intake_in_progress" | "intake_failed" | "intake_cancelled" | "integrity_mismatch" | "awaiting_upload" | "canonical_not_started" | "source_not_stored" | "conversion_in_progress" | "conversion_failed" | "conversion_cancelled" | "conversion_result_missing" | "publication_metadata_invalid") | null;
+            action?: components["schemas"]["WorkflowActionRef"] | null;
+        };
+        /** WorkflowReasonCount */
+        WorkflowReasonCount: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "intake_in_progress" | "intake_failed" | "intake_cancelled" | "integrity_mismatch" | "awaiting_upload" | "canonical_not_started" | "source_not_stored" | "conversion_in_progress" | "conversion_failed" | "conversion_cancelled" | "conversion_result_missing" | "publication_metadata_invalid";
+            /** Count */
+            count: number;
+        };
+        /** WorkflowSourceDetail */
+        WorkflowSourceDetail: {
+            /** Source Id */
+            source_id: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Intake Status
+             * @enum {string}
+             */
+            intake_status: "receiving" | "stored" | "failed";
+            /**
+             * Integrity Status
+             * @enum {string}
+             */
+            integrity_status: "unverified" | "verified" | "mismatch";
+            /**
+             * Duplicate Content
+             * @default false
+             */
+            duplicate_content: boolean;
+            /** Canonical Status */
+            canonical_status?: ("not_started" | "running" | "needs_attention" | "done" | "stale") | null;
+            latest_valid_version?: components["schemas"]["WorkflowVersionDetail"] | null;
+            upload_job?: components["schemas"]["WorkflowJobDetail"] | null;
+            conversion_job?: components["schemas"]["WorkflowJobDetail"] | null;
+            /**
+             * Reason Codes
+             * @default []
+             */
+            reason_codes: ("intake_in_progress" | "intake_failed" | "intake_cancelled" | "integrity_mismatch" | "awaiting_upload" | "canonical_not_started" | "source_not_stored" | "conversion_in_progress" | "conversion_failed" | "conversion_cancelled" | "conversion_result_missing" | "publication_metadata_invalid")[];
+            next_action?: components["schemas"]["WorkflowNextAction"] | null;
         };
         /** WorkflowStageOut */
         WorkflowStageOut: {
@@ -385,7 +1483,46 @@ export interface components {
             detail_counts?: {
                 [key: string]: number;
             };
+            /**
+             * Reason Counts
+             * @default []
+             */
+            reason_counts: components["schemas"]["WorkflowReasonCount"][];
+            /**
+             * Source Details
+             * @default []
+             */
+            source_details: components["schemas"]["WorkflowSourceDetail"][];
+            /**
+             * Source Details Truncated
+             * @default false
+             */
+            source_details_truncated: boolean;
             next_action?: components["schemas"]["WorkflowNextAction"] | null;
+        };
+        /** WorkflowVersionDetail */
+        WorkflowVersionDetail: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Version Id */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Row Count */
+            row_count: number;
+            /** Column Count */
+            column_count: number;
+        };
+        /** WorkflowVersionSummary */
+        WorkflowVersionSummary: {
+            /** Version Id */
+            version_id: string;
+            /** Version Number */
+            version_number: number;
+            /** Row Count */
+            row_count: number;
+            /** Created At */
+            created_at: string;
         };
     };
     responses: never;
@@ -1075,6 +2212,1974 @@ export interface operations {
             };
         };
     };
+    create_dataset_source_conversion_job: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                did: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversionCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Conversion Job accepted. */
+            202: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    /** @description Present with value true when a stored creation response is replayed. */
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, Dataset, or Source was not found in the requested Project. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project is archived or the Source is not ready. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid or the idempotency key was reused. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_legacy_source_conversion_job: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversionCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Conversion Job accepted. */
+            202: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    /** @description Present with value true when a stored creation response is replayed. */
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, Dataset, or Source was not found in the requested Project. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project is archived or the Source is not ready. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An explicit Dataset ID is required on the deprecated Source-only route. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_project_jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recent Jobs returned for this Project. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPage"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Job state returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Job was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_job: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancellation accepted or Job is already terminal. */
+            202: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Job was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stream_job_events: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Last-Event-ID"?: string | null;
+            };
+            path: {
+                pid: string;
+                jid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Replayable job events as server-sent events. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Job was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_project_datasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Project Dataset records returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"][];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_project_dataset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Named Dataset created in the Project. */
+            201: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project is archived or the Dataset name already exists. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Dataset request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_project_dataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                did: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Project Dataset record returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Dataset was not found in this Project. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_dataset_versions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                did: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dataset Version history returned, newest first. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersion"][];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Dataset was not found in this Project. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dataset_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                did: string;
+                vid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Immutable Dataset Version and local profile returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionDetail"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Dataset Version was not found in this Project and Dataset. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dataset_version_workflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                did: string;
+                vid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dataset Version workflow returned from persisted evidence. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionWorkflowOut"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Dataset Version was not found in this Project and Dataset. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    preview_dataset_version_deletion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                did: string;
+                vid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A scoped Dataset Version deletion impact preview was created. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetVersionDeletionPreviewOut"];
+                };
+            };
+            /** @description Origin and local-client validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The scoped Dataset Version or deletion operation was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The preview is stale, expired, or the operation cannot be retried. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The deletion request is invalid or lacks explicit confirmation. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or local artifact storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dataset_version_deletion_operation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                did: string;
+                vid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deletion status for this Project-scoped Dataset Version was returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOperationOut"];
+                };
+            };
+            /** @description Origin and local-client validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The scoped Dataset Version or deletion operation was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The preview is stale, expired, or the operation cannot be retried. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The deletion request is invalid or lacks explicit confirmation. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or local artifact storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirm_dataset_version_deletion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetVersionDeletionConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Permanent deletion was confirmed and queued for safe cleanup. */
+            202: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOperationOut"];
+                };
+            };
+            /** @description Origin and local-client validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The scoped Dataset Version or deletion operation was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The preview is stale, expired, or the operation cannot be retried. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The deletion request is invalid or lacks explicit confirmation. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or local artifact storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_deletion_operation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scoped deletion operation status was returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOperationOut"];
+                };
+            };
+            /** @description Origin and local-client validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The scoped Dataset Version or deletion operation was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The preview is stale, expired, or the operation cannot be retried. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The deletion request is invalid or lacks explicit confirmation. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or local artifact storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_deletion_operation_events: {
+        parameters: {
+            query?: {
+                after_event_id?: number;
+            };
+            header?: {
+                "Last-Event-ID"?: string | null;
+            };
+            path: {
+                pid: string;
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A status snapshot and durable events after the cursor were returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionEventBatch"];
+                };
+            };
+            /** @description Origin and local-client validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The scoped Dataset Version or deletion operation was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The preview is stale, expired, or the operation cannot be retried. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The deletion request is invalid or lacks explicit confirmation. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or local artifact storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    retry_deletion_cleanup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retryable file cleanup was queued. */
+            202: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOperationOut"];
+                };
+            };
+            /** @description Origin and local-client validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The scoped Dataset Version or deletion operation was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The preview is stale, expired, or the operation cannot be retried. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The deletion request is invalid or lacks explicit confirmation. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or local artifact storage is temporarily unavailable. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_project_sources: {
         parameters: {
             query?: {
@@ -1514,18 +4619,19 @@ export interface operations {
             };
         };
     };
-    get_source: {
+    get_project_source: {
         parameters: {
             query?: never;
             header?: never;
             path: {
+                pid: string;
                 sid: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Source returned. */
+            /** @description Project source returned. */
             200: {
                 headers: {
                     /** @description API major version. */
@@ -1551,7 +4657,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The source was not found. */
+            /** @description The source was not found in the requested Project. */
             404: {
                 headers: {
                     /** @description API major version. */
@@ -1578,6 +4684,820 @@ export interface operations {
                 };
             };
             /** @description The source identifier is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_upload_session: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadSessionCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Resumable upload session created. */
+            201: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    /** @description Present with value true when a stored creation response is replayed. */
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSessionOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, or client header is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or Source was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or chunk is in a conflicting state. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The original file exceeds the configured maximum size. */
+            413: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The upload metadata or idempotency key is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or upload session is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace does not have sufficient storage capacity. */
+            507: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_upload_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload session state and accepted chunk indexes returned. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSessionOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, or client header is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or Source was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or chunk is in a conflicting state. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or upload session is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace does not have sufficient storage capacity. */
+            507: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    put_upload_chunk: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Chunk-SHA256": string;
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                uid: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload chunk accepted or identical retry confirmed. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSessionOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, or client header is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or Source was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or chunk is in a conflicting state. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chunk exceeds its declared range. */
+            413: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chunk range or checksum is invalid. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or upload session is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace does not have sufficient storage capacity. */
+            507: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    finalize_upload_session: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Source assembly Job accepted. */
+            202: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, or client header is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or Source was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or chunk is in a conflicting state. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The upload session is invalid or incomplete. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or upload session is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace does not have sufficient storage capacity. */
+            507: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_upload_session: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload session cancellation recorded. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSessionOut"];
+                };
+            };
+            /** @description The request origin, fetch metadata, or client header is not allowed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or Source was not found. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Project, upload session, or chunk is in a conflicting state. */
+            409: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The upload session cannot be cancelled. */
+            422: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The backend encountered an internal error. */
+            500: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The database or upload session is busy; retry the request. */
+            503: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace does not have sufficient storage capacity. */
+            507: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    plan_dataset_analysis: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required for state-changing requests; the accepted value is web. */
+                "X-XADB-Client": "web";
+            };
+            path: {
+                pid: string;
+                did: string;
+                vid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description A deterministic, planning-only proposal was generated locally. */
+            200: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisPlan"];
+                };
+            };
+            /** @description Origin, fetch metadata, or client-header validation failed. */
+            403: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The Dataset Version was not found in this Project. */
+            404: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request host is not allowed. */
+            421: {
+                headers: {
+                    /** @description API major version. */
+                    "X-API-Version"?: "1";
+                    /** @description ULID identifying this request. */
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The analysis intent is invalid. */
             422: {
                 headers: {
                     /** @description API major version. */

@@ -6,11 +6,27 @@ import { useUploadProjectSource } from "./hooks";
 interface SourceUploaderProps {
   pid: string;
   disabled?: boolean;
+  maxUploadBytes?: number;
+  selectedFile?: File | null;
+  showFilePicker?: boolean;
+  compact?: boolean;
   onUploaded?: (source: SourceOut) => void;
+  onActivityChange?: (busy: boolean) => void;
 }
 
-export function SourceUploader({ pid, disabled = false, onUploaded }: SourceUploaderProps) {
-  const [file, setFile] = useState<File | null>(null);
+export function SourceUploader({
+  pid,
+  disabled = false,
+  maxUploadBytes,
+  selectedFile,
+  showFilePicker = true,
+  compact = false,
+  onUploaded,
+  onActivityChange,
+}: SourceUploaderProps) {
+  const [localFile, setLocalFile] = useState<File | null>(null);
+  const controlledFile = selectedFile !== undefined;
+  const file = controlledFile ? selectedFile : localFile;
   const [progress, setProgress] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -20,6 +36,10 @@ export function SourceUploader({ pid, disabled = false, onUploaded }: SourceUplo
   const error = upload.error && !cancelled ? getApiErrorMessage(upload.error) : null;
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+  useEffect(() => {
+    onActivityChange?.(upload.isPending);
+    return () => onActivityChange?.(false);
+  }, [onActivityChange, upload.isPending]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,8 +65,10 @@ export function SourceUploader({ pid, disabled = false, onUploaded }: SourceUplo
       {
         onSuccess: (source) => {
           setProgress(100);
-          setFile(null);
-          if (inputRef.current) inputRef.current.value = "";
+          if (!controlledFile) {
+            setLocalFile(null);
+            if (inputRef.current) inputRef.current.value = "";
+          }
           setNotice(`${source.original_name} was added to Sources.`);
           onUploaded?.(source);
         },
@@ -63,27 +85,33 @@ export function SourceUploader({ pid, disabled = false, onUploaded }: SourceUplo
   }
 
   return (
-    <section aria-labelledby="source-uploader-title" className="source-uploader">
-      <h2 id="source-uploader-title">Upload a source</h2>
-      <p>Store an unchanged original file in this Project.</p>
+    <section aria-label={compact ? "Direct source upload" : "Quick synchronous upload"} className={`source-uploader${compact ? " source-uploader--compact" : ""}`}>
+      {!compact ? (
+        <>
+          <h2 id="source-uploader-title">Quick synchronous upload</h2>
+          <p>Store a small unchanged original file in this Project{maxUploadBytes ? ` (up to ${maxUploadBytes.toLocaleString()} bytes).` : "."}</p>
+        </>
+      ) : null}
       <form className="source-uploader__form" onSubmit={submit}>
-        <label className="field__label" htmlFor="source-file">
-          Choose a source file
-        </label>
-        <input
-          accept=".csv,.tsv,.ndjson,.jsonl,.parquet"
-          className="field__input"
-          disabled={disabled || upload.isPending}
-          id="source-file"
-          onChange={(event) => {
-            setFile(event.currentTarget.files?.[0] ?? null);
-            setProgress(null);
-            setNotice(null);
-            upload.reset();
-          }}
-          ref={inputRef}
-          type="file"
-        />
+        {showFilePicker ? (
+          <>
+            <label className="field__label" htmlFor="source-file">Choose a source file</label>
+            <input
+              accept=".csv,.tsv,.ndjson,.jsonl,.parquet"
+              className="field__input"
+              disabled={disabled || upload.isPending}
+              id="source-file"
+              onChange={(event) => {
+                setLocalFile(event.currentTarget.files?.[0] ?? null);
+                setProgress(null);
+                setNotice(null);
+                upload.reset();
+              }}
+              ref={inputRef}
+              type="file"
+            />
+          </>
+        ) : null}
         <div className="source-uploader__actions">
           <button
             aria-busy={upload.isPending}

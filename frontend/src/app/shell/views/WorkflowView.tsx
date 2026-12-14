@@ -6,16 +6,16 @@ import { EmptyState } from "../../../components/EmptyState";
 import { ErrorPanel } from "../../../components/ErrorPanel";
 import { QueryBoundary } from "../../../components/QueryBoundary";
 import { WorkflowStepper } from "../../WorkflowStepper";
-import { useActiveSessionId } from "../useActiveSessionId";
+import { useActiveProjectId } from "../useActiveSessionId";
 
 export function WorkflowView({ projectQuery }: { projectQuery: UseQueryResult<ProjectOut, Error> }) {
-  const activeSessionId = useActiveSessionId();
-  const workflow = useProjectWorkflow(activeSessionId, projectQuery.isSuccess && Boolean(projectQuery.data));
+  const activeProjectId = useActiveProjectId();
+  const workflow = useProjectWorkflow(activeProjectId, Boolean(projectQuery.data));
 
-  if (!activeSessionId) {
+  if (!activeProjectId) {
     return (
       <section aria-labelledby="sidebar-view-title" className="sidebar-view">
-        <EmptyState title="Select a session" description="Choose a session to view its workflow." />
+        <EmptyState title="Select a Project" description="Choose a Project to view its workflow." />
       </section>
     );
   }
@@ -28,7 +28,7 @@ export function WorkflowView({ projectQuery }: { projectQuery: UseQueryResult<Pr
     );
   }
 
-  if (projectQuery.isError) {
+  if (projectQuery.isError && !projectQuery.data) {
     if (projectQuery.error instanceof ApiProblemError && projectQuery.error.code === "PROJECT_NOT_FOUND") {
       return (
         <section aria-labelledby="sidebar-view-title" className="sidebar-view">
@@ -48,15 +48,20 @@ export function WorkflowView({ projectQuery }: { projectQuery: UseQueryResult<Pr
     return (
       <section aria-labelledby="workflow-view-title" className="sidebar-view">
         <h2 id="workflow-view-title">Workflow</h2>
-        <EmptyState title="Select a session" description="Choose an existing session to view its workflow." />
+        <EmptyState title="Select a Project" description="Choose a Project to view its workflow." />
       </section>
     );
   }
 
   return (
     <section aria-labelledby="sidebar-view-title" className="sidebar-view">
-      <QueryBoundary query={workflow} loadingLabel="Loading workflow..." errorTitle="Workflow unavailable">
-        {(data) => <WorkflowStepper workflow={data} />}
+      <QueryBoundary
+        query={workflow}
+        loadingLabel="Loading workflow..."
+        errorTitle="Workflow unavailable"
+        staleMessage="Showing saved Workflow information that may be out of date."
+      >
+        {(data) => <WorkflowStepper key={activeProjectId} workflow={data} projectId={activeProjectId} />}
       </QueryBoundary>
     </section>
   );

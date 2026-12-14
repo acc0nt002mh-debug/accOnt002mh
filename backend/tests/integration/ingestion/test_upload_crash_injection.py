@@ -52,7 +52,7 @@ def test_recovery_promotes_a_sealed_staged_payload(tmp_path: Path, settings_fact
 
     recovered = create_app(app.state.settings)
     with TestClient(recovered, base_url="http://127.0.0.1:8000"):
-        stored = recovered.state.source_service.get(source_id)
+        stored = recovered.state.source_service.get_for_project(project_id, source_id)
         assert stored.status == "stored"
         assert not recovered.state.workspace.staging_dir(project_id, source_id).exists()
         with recovered.state.database.connection() as connection:
@@ -90,6 +90,6 @@ def test_recovery_marks_manifest_with_missing_payload_and_final_file_failed(
 
     recovered = create_app(app.state.settings)
     with TestClient(recovered, base_url="http://127.0.0.1:8000"):
-        source = recovered.state.source_service.get(source_id)
+        source = recovered.state.source_service.get_for_project(project.id, source_id)
         assert source.status == "failed"
         assert not recovered.state.workspace.staging_dir(project_id, source_id).exists()

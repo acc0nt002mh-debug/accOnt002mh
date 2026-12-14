@@ -238,20 +238,20 @@ def list_project_sources(
 
 
 @router.get(
-    "/sources/{sid}",
+    "/projects/{pid}/sources/{sid}",
     response_model=SourceOut,
-    operation_id="get_source",
+    operation_id="get_project_source",
     openapi_extra={"x-xadb-read-only": True},
     responses={
         **problem_responses(
             {
                 **_COMMON_GUARD_ERRORS,
-                404: "The source was not found.",
+                404: "The source was not found in the requested Project.",
                 422: "The source identifier is invalid.",
             }
         ),
-        200: success_response("Source returned."),
+        200: success_response("Project source returned."),
     },
 )
-def get_source(sid: str, source_service: SourceServiceDependency) -> SourceOut:
-    return source_service.get(sid)
+def get_project_source(pid: str, sid: str, source_service: SourceServiceDependency) -> SourceOut:
+    return source_service.get_for_project(pid, sid)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import ipaddress
 import logging
 import socket
+import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -18,14 +19,53 @@ from app.core.clock import SystemClock
 from app.core.logging import configure_logging
 from app.core.security import LocalRequestGuard
 from app.core.upload_limits import UploadRequestBodyLimit
+from app.datasets.service import DatasetService
+from app.datasets.workflow import CanonicalDataWorkflowProvider
+from app.deletion.service import DeletionService
 from app.idempotency.store import IdempotencyStore
+from app.ingestion.resumable_service import UploadSessionService
 from app.ingestion.service import SourceService
+from app.jobs.service import JobService
+from app.planner.service import PlannerService
+from app.projects.models import ProjectCounts
 from app.projects.service import ProjectService
 from app.storage.migrate import Migrator
 from app.storage.sqlite import Database
 from app.storage.workspace import Workspace
 
 API_CONTRACT_VERSION = "0.3.0"
+
+
+class _ProjectCountsProvider:
+    def __init__(self, sources: SourceService, datasets: DatasetService) -> None:
+        self.sources = sources
+        self.datasets = datasets
+
+    def counts_for_project(
+        self, project_id: str, connection: sqlite3.Connection | None = None
+    ) -> ProjectCounts:
+        source_counts = self.sources.counts_for_project(project_id, connection)
+        datasets, versions = self.datasets.project_counts(project_id, connection)
+        return ProjectCounts(
+            sources=source_counts.sources,
+            datasets=datasets,
+            valid_versions=versions,
+        )
+
+
+class _ProjectActiveWorkProvider:
+    def __init__(self, sources: SourceService) -> None:
+        self.sources = sources
+
+    def has_active_work(self, connection: sqlite3.Connection, project_id: str) -> bool:
+        if self.sources.has_active_work(connection, project_id):
+            return True
+        row = connection.execute(
+            """SELECT 1 FROM jobs WHERE project_id = ?
+               AND state IN ('queued', 'running', 'cancel_requested') LIMIT 1""",
+            (project_id,),
+        ).fetchone()
+        return row is not None
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -48,18 +88,39 @@ def create_app(settings: Settings) -> FastAPI:
             idempotency_store=idempotency_store,
         )
         source_service.recover_interrupted()
+        job_service = JobService(database, clock=clock)
+        dataset_service = DatasetService(database, workspace, settings)
+        deletion_service = DeletionService(database, workspace, audit_service, clock=clock)
+        planner_service = PlannerService(database)
+        upload_session_service = UploadSessionService(
+            database,
+            workspace,
+            settings,
+            source_service,
+            job_service,
+            clock=clock,
+        )
+        upload_session_service.recover_expired()
         app.state.workspace = workspace
         app.state.database = database
         app.state.migrator = migrator
         app.state.audit_service = audit_service
         app.state.source_service = source_service
+        app.state.job_service = job_service
+        app.state.dataset_service = dataset_service
+        app.state.deletion_service = deletion_service
+        app.state.planner_service = planner_service
+        app.state.upload_session_service = upload_session_service
         app.state.project_service = ProjectService(
             database,
             audit_service,
             clock=clock,
-            counts_provider=source_service,
-            active_work_provider=source_service,
-            stage_providers=(source_service,),
+            counts_provider=_ProjectCountsProvider(source_service, dataset_service),
+            active_work_provider=_ProjectActiveWorkProvider(source_service),
+            stage_providers=(
+                source_service,
+                CanonicalDataWorkflowProvider(database, dataset_service.repository),
+            ),
         )
         app.state.idempotency_store = idempotency_store
         yield
@@ -166,7 +227,7 @@ def run_server(settings: Settings | None = None) -> None:
         bound_address[1],
     )
     if active_settings.env == "dev":
-        open_url = "http://localhost:5173/"
+        open_url = "http://127.0.0.1:5262/"
     else:
         display_host = (
             f"[{active_settings.host}]" if ":" in active_settings.host else active_settings.host

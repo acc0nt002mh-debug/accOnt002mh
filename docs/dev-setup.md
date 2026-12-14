@@ -1,6 +1,6 @@
 # Windows development setup
 
-This guide describes the current local foundation. It does not imply that the planned data-engineering features are implemented.
+This guide starts the current local application, API, and durable job worker. Dataset conversion is local and bounded-memory; the planner is deterministic and proposal-only. This guide does not claim measured support for the 1.5 GB acceptance target.
 
 ## Requirements and version evidence
 
@@ -26,31 +26,48 @@ The Python install uses the direct runtime and development dependencies declared
 
 ## Start the local application
 
-Use two PowerShell terminals.
+Use three PowerShell terminals. Choose a new, empty workspace directory under `$env:TEMP` for each isolated run. Never point `XADB_WORKSPACE_DIR` at a protected or repository `backend/data` directory. Reuse the exact same workspace path in all three terminals.
 
 **Terminal 1 — backend**, from the repository root:
 
 ```powershell
+$env:XADB_HOST = '127.0.0.1'
+$env:XADB_PORT = '18441'
+$env:XADB_ALLOWED_ORIGINS = 'http://127.0.0.1:5262'
+$env:XADB_WORKSPACE_DIR = 'C:\path\to\new\isolated\workspace'
 Set-Location backend
 .\.venv\Scripts\python.exe -m app.main
 ```
 
-The backend binds to `127.0.0.1:8000` by default. `XADB_ENV` defaults to `dev`; in that mode the launcher prints `http://localhost:5173/` as the frontend URL to open. It does not start Vite itself.
+The backend binds only to `127.0.0.1:18441`. `XADB_WORKSPACE_DIR` is required for safe local development because the application otherwise defaults to a repository-relative `data` directory. The backend does not start Vite or the job worker.
 
-**Terminal 2 — frontend**, from the repository root:
+**Terminal 2 — durable job worker**, from the repository root, using the same environment values:
+
+```powershell
+$env:XADB_HOST = '127.0.0.1'
+$env:XADB_PORT = '18441'
+$env:XADB_ALLOWED_ORIGINS = 'http://127.0.0.1:5262'
+$env:XADB_WORKSPACE_DIR = 'C:\path\to\new\isolated\workspace'
+Set-Location backend
+.\.venv\Scripts\python.exe -m app.jobs.runner
+```
+
+This supervised process executes queued source-upload and source-conversion Jobs. Jobs remain queued until a worker is running.
+
+**Terminal 3 — frontend**, from the repository root:
 
 ```powershell
 npm --prefix frontend run dev
 ```
 
-Open `http://localhost:5173/`. Vite proxies `/api` requests to `http://127.0.0.1:8000`. Current backend diagnostics are available at:
+Vite binds strictly to `127.0.0.1:5262` and proxies `/api` only to `http://127.0.0.1:18441`. It fails if the fixed port is occupied. Open `http://127.0.0.1:5262/`. Backend diagnostics are available at:
 
-- `http://localhost:5173/` — frontend.
-- `http://127.0.0.1:8000/api/v1/health` — health API.
-- `http://127.0.0.1:8000/api/v1/system/info` — system-information API.
-- `http://127.0.0.1:8000/docs` — interactive API docs in development mode only.
+- `http://127.0.0.1:5262/` — frontend.
+- `http://127.0.0.1:18441/api/v1/health` — health API.
+- `http://127.0.0.1:18441/api/v1/system/info` — system-information API.
+- `http://127.0.0.1:18441/docs` — interactive API docs in development mode only.
 
-The backend's configured port is fixed; it fails at startup if that port is occupied and does not fall back. Vite may select another port if 5173 is occupied, but the default backend Origin allow-list contains only the two Vite origins on port 5173. Free port 5173 or explicitly configure the backend's `XADB_ALLOWED_ORIGINS` to the local Vite origin. Do not enable permissive CORS to work around an Origin mismatch.
+Before every launch, inspect listener ownership. Reuse a listener only after verifying its executable, command line, working directory, and workspace. Never stop an unknown process or choose a fallback port. Do not enable permissive CORS to work around an Origin mismatch.
 
 For `XADB_ENV=prod`, the backend launcher logs the configured backend origin. The production SPA serving/packaging path is not implemented in the current foundation; this URL is not a claim that the complete product can be launched in production mode.
 

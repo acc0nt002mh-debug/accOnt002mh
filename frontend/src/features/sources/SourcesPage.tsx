@@ -1,20 +1,30 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ApiProblemError, getApiErrorMessage } from "../../api/errors";
 import { useSystemInfo } from "../../api/useSystemInfo";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { QueryBoundary } from "../../components/QueryBoundary";
 import { useProject } from "../projects/hooks";
+import { useProjectDatasets } from "../datasets/hooks";
 import { ArchivedBanner } from "../projects/ArchivedBanner";
 import { useProjectSources } from "./hooks";
-import { ImportPathDialog } from "./ImportPathDialog";
-import { SourceTable } from "./SourceTable";
-import { SourceUploader } from "./SourceUploader";
+import { SourceIntakeDialog } from "./SourceIntakeDialog";
+import { SourceConversionPanel } from "./SourceConversionPanel";
 
 export function SourcesPage() {
   const pid = useParams().pid;
   const project = useProject(pid);
+  const datasets = useProjectDatasets(pid, project.isSuccess);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [intakeState, setIntakeState] = useState<{ pid: string | undefined; open: boolean }>({
+    pid,
+    open: false,
+  });
+  const intakeOpen = intakeState.pid === pid && intakeState.open;
+  const activeIntakes = useRef({ quick: false, resumable: false });
+  const intakeTrigger = useRef<HTMLButtonElement>(null);
+  const wasIntakeOpen = useRef(false);
   const [pageState, setPageState] = useState<{ pid: string | undefined; cursors: string[] }>({
     pid,
     cursors: [],
@@ -23,6 +33,20 @@ export function SourcesPage() {
   const cursor = cursorStack[cursorStack.length - 1];
   const sources = useProjectSources(pid, cursor, project.isSuccess);
   const systemInfo = useSystemInfo(project.isSuccess);
+  const requestedDatasetId = searchParams.get("datasetId") ?? "";
+  const selectedDatasetId = datasets.data?.some((dataset) => dataset.id === requestedDatasetId)
+    ? requestedDatasetId
+    : undefined;
+
+  const updateIntakeActivity = useCallback((key: "quick" | "resumable", busy: boolean) => {
+    activeIntakes.current[key] = busy;
+    if (busy) setIntakeState({ pid, open: true });
+  }, [pid]);
+
+  useEffect(() => {
+    if (wasIntakeOpen.current && !intakeOpen) intakeTrigger.current?.focus();
+    wasIntakeOpen.current = intakeOpen;
+  }, [intakeOpen]);
 
   if (!pid) {
     return <EmptyState title="Project not found" description="The Project ID is missing from this route." />;
@@ -55,14 +79,6 @@ export function SourcesPage() {
 
   const archived = project.data.status === "archived";
   const roots = systemInfo.data?.import_roots ?? [];
-  const pageItems = sources.data?.items ?? [];
-  const statusCounts = pageItems.reduce(
-    (counts, source) => {
-      counts[source.status] += 1;
-      return counts;
-    },
-    { receiving: 0, stored: 0, failed: 0 },
-  );
 
   return (
     <div className="sources-page">
@@ -72,52 +88,85 @@ export function SourcesPage() {
             {project.data.name}
           </Link>
           <h1>Sources</h1>
-          <p>Original files stored for this Project.</p>
+          <p>Manage original files and create immutable Dataset Versions for this Project.</p>
         </div>
+        <button
+          aria-controls="add-sources"
+          aria-expanded={intakeOpen}
+          aria-haspopup="dialog"
+          className="button sources-page__add"
+          onClick={() => setIntakeState({ pid, open: true })}
+          ref={intakeTrigger}
+          type="button"
+        >
+          Add sources
+        </button>
       </header>
+      <SourceIntakeDialog
+        key={pid}
+        disabled={archived}
+        limitsError={systemInfo.isError ? getApiErrorMessage(systemInfo.error) : undefined}
+        maxUploadBytes={systemInfo.data?.limits?.max_upload_bytes}
+        onActivityChange={updateIntakeActivity}
+        onClose={() => {
+          if (!activeIntakes.current.quick && !activeIntakes.current.resumable) setIntakeState({ pid, open: false });
+        }}
+        open={intakeOpen}
+        pid={pid}
+        roots={roots}
+      />
       {archived ? <ArchivedBanner pid={pid} /> : null}
-      <section aria-label="Add a source" className="source-intake-panel">
-        <SourceUploader key={pid} pid={pid} disabled={archived} />
-        <div className="source-import-entry">
-          <h2>Import from a configured folder</h2>
-          {systemInfo.isPending ? (
-            <p className="query-loading" role="status">Loading configured folders...</p>
-          ) : systemInfo.isError ? (
-            <p className="field__error" role="alert">
-              Configured folders are unavailable: {getApiErrorMessage(systemInfo.error)}
-            </p>
-          ) : roots.length === 0 ? (
-            <p>No configured folders are available for path import.</p>
-          ) : (
-            <>
-              <p>Copy a file from one of the folders made available by this backend.</p>
-              <ImportPathDialog pid={pid} roots={roots} disabled={archived} />
-            </>
-          )}
+      <section className="source-overview" aria-label="Project source overview">
+        <dl>
+          <div><dt>Source records</dt><dd>{project.data.counts.sources}</dd></div>
+          <div><dt>Datasets</dt><dd>{project.data.counts.datasets}</dd></div>
+          <div><dt>Valid Dataset Versions</dt><dd>{project.data.counts.valid_versions}</dd></div>
+        </dl>
+      </section>
+      <section className="dataset-target" aria-labelledby="dataset-target-title">
+        <div>
+          <h2 id="dataset-target-title">Dataset target</h2>
+          <p>Sources remain independent. Choose where a conversion creates its next immutable Version.</p>
         </div>
+        <label className="field__label" htmlFor="dataset-target">Create Versions in</label>
+        <select
+          className="field__input"
+          disabled={datasets.isPending || datasets.isError || datasets.data?.length === 0}
+          id="dataset-target"
+          onChange={(event) => {
+            const next = new URLSearchParams(searchParams);
+            if (event.currentTarget.value) next.set("datasetId", event.currentTarget.value);
+            else next.delete("datasetId");
+            setSearchParams(next, { replace: true });
+          }}
+          value={selectedDatasetId ?? ""}
+        >
+          <option value="">Select a Dataset</option>
+          {datasets.data?.map((dataset) => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+        </select>
+        {datasets.isPending ? <p className="query-loading" role="status">Loading Datasets...</p> : null}
+        {datasets.isError ? <p className="field__error" role="alert">Datasets are unavailable: {getApiErrorMessage(datasets.error)}</p> : null}
+        {datasets.isSuccess && datasets.data.length === 0 ? (
+          <p>Create a Dataset before converting a Source. <Link to={`/p/${encodeURIComponent(pid)}/datasets`}>Create Dataset</Link></p>
+        ) : null}
+        {datasets.isSuccess && datasets.data.length > 0 ? <Link to={`/p/${encodeURIComponent(pid)}/datasets`}>Manage Datasets</Link> : null}
       </section>
       <section aria-labelledby="source-list-title" className="source-list-section">
         <header className="source-list-section__header">
           <h2 id="source-list-title">Source records</h2>
-          <span>{project.data.counts.sources} stored in this Project</span>
+          <span>Source integrity and Dataset Version state are tracked separately.</span>
         </header>
-        {sources.isSuccess ? (
-          <p aria-label="Source status summary">
-            Records on this page: {pageItems.length}; stored successfully: {statusCounts.stored};
-            receiving: {statusCounts.receiving}; failed: {statusCounts.failed}.
-          </p>
-        ) : null}
         <QueryBoundary
           query={sources}
           loadingLabel="Loading sources..."
           errorTitle="Sources unavailable"
           emptyTitle="No sources yet"
-          emptyDescription="Upload an original file or import one from a configured folder."
+          emptyDescription="Use Add sources to add an original file to this Project."
           isEmpty={(page) => page.items.length === 0}
         >
           {(page) => (
             <>
-              <SourceTable sources={page.items} />
+              <SourceConversionPanel pid={pid} datasetId={selectedDatasetId} sources={page.items} disabled={archived} />
               <nav aria-label="Source pages" className="source-pagination">
                 <button
                   aria-busy={cursorStack.length > 0 && sources.isFetching}

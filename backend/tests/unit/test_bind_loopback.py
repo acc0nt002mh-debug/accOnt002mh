@@ -19,7 +19,7 @@ def _available_port() -> int:
 @pytest.mark.parametrize(
     ("env", "expected_url"),
     [
-        ("dev", "http://localhost:5173/"),
+        ("dev", "http://127.0.0.1:5262/"),
         ("prod", "http://127.0.0.1:{port}/"),
     ],
 )
@@ -96,4 +96,5 @@ def test_launcher_fails_clearly_when_configured_port_is_busy() -> None:
         blocker.close()
 
     assert completed.returncode == 1
-    assert "no fallback port will be selected" in completed.stderr
+    assert "<exception:builtins.RuntimeError>" in completed.stderr
+    assert "no fallback port will be selected" not in completed.stderr

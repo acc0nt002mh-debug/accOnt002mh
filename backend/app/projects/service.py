@@ -144,7 +144,7 @@ class ProjectService:
             row = self.repository.get(connection, project_id)
             if row is None:
                 raise RuntimeError("Created project could not be read in its transaction.")
-            return self._to_output(row)
+            return self._to_output(row, connection)
         except sqlite3.Error as error:
             if isinstance(error, sqlite3.IntegrityError) and "projects.name_key" in str(error):
                 raise _name_taken_error() from error
@@ -160,7 +160,7 @@ class ProjectService:
                         "The requested project was not found.",
                         status_code=404,
                     )
-                return self._to_output(row)
+                return self._to_output(row, connection)
         except sqlite3.Error as error:
             raise_sqlite_error(error)
 
@@ -200,7 +200,7 @@ class ProjectService:
                 )
                 has_next = len(rows) > params.limit
                 page_rows = rows[: params.limit]
-                items = tuple(self._to_output(row) for row in page_rows)
+                items = tuple(self._to_output(row, connection) for row in page_rows)
                 next_cursor = None
                 if has_next and page_rows:
                     column = "name_key" if sort_field == "name" else sort_field
@@ -264,7 +264,7 @@ class ProjectService:
                 description_changed = description != row["description"]
                 status_changed = requested_status != status
                 if not name_changed and not description_changed and not status_changed:
-                    return self._to_output(row)
+                    return self._to_output(row, connection)
 
                 action: AuditAction = "project.updated"
                 if status_changed and requested_status == "archived":
@@ -313,7 +313,7 @@ class ProjectService:
                 updated = self.repository.get(connection, project_id)
                 if updated is None:
                     raise RuntimeError("Updated project could not be read in its transaction.")
-                return self._to_output(updated)
+                return self._to_output(updated, connection)
         except sqlite3.Error as error:
             raise_sqlite_error(error)
 
@@ -331,7 +331,7 @@ class ProjectService:
         self.get(project_id)
         return self.workflow_aggregator.build(project_id)
 
-    def _to_output(self, row: sqlite3.Row) -> ProjectOut:
+    def _to_output(self, row: sqlite3.Row, connection: sqlite3.Connection) -> ProjectOut:
         return ProjectOut(
             id=str(row["id"]),
             name=str(row["name"]),
@@ -339,5 +339,5 @@ class ProjectService:
             status=row["status"],
             created_at=str(row["created_at"]),
             updated_at=str(row["updated_at"]),
-            counts=self.counts_provider.counts_for_project(str(row["id"])),
+            counts=self.counts_provider.counts_for_project(str(row["id"]), connection),
         )

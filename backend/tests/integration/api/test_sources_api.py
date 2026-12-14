@@ -4,6 +4,7 @@ import errno
 import hashlib
 import io
 import json
+import logging
 import os
 import subprocess
 from collections.abc import Iterator
@@ -227,6 +228,59 @@ def test_finalization_failure_after_hard_link_cleans_unreferenced_artifact(
         assert app.state.audit_service.verify_chain(connection).ok
 
 
+def test_artifact_cleanup_failure_logs_no_path_and_preserves_unpublished_bytes(
+    source_context: tuple[FastAPI, TestClient, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    app, client, _import_root = source_context
+    project_id = _create_project(client)
+    payload = b"id,value\n1,synthetic\n"
+    source_id = new_ulid()
+    sentinel = r"XADB_PRIVATE_SENTINEL_C:\Users\synthetic\secret.csv"
+    monkeypatch.setattr(app.state.source_service, "id_generator", lambda: source_id)
+    finalize = service_module.StagedCommit.finalize
+
+    def fail_after_link(commit: Any, final_path: Path) -> Path:
+        result = finalize(commit, final_path)
+        raise service_module.StagedCommitFinalizationError(result)
+
+    def fail_cleanup(path: Path) -> None:
+        raise OSError(5, "XADB_PRIVATE_ARTIFACT_MESSAGE", sentinel)
+
+    monkeypatch.setattr(service_module.StagedCommit, "finalize", fail_after_link)
+    monkeypatch.setattr(service_module, "_remove_final_file", fail_cleanup)
+    with caplog.at_level(logging.ERROR, logger="xagenticdb"):
+        response = _upload(client, project_id, "artifact-cleanup-failure.csv", payload)
+
+    digest = hashlib.sha256(payload).hexdigest()
+    final_path = (
+        app.state.workspace.originals_dir(project_id)
+        / digest[:2]
+        / digest
+        / "artifact-cleanup-failure.csv"
+    )
+    assert response.status_code == 500
+    assert sentinel not in response.text
+    assert "XADB_PRIVATE_ARTIFACT_MESSAGE" not in response.text
+    assert "XADB_PRIVATE_ARTIFACT_MESSAGE" not in caplog.text
+    assert sentinel not in caplog.text
+    assert all(sentinel not in record.getMessage() for record in caplog.records)
+    captured_stderr = capsys.readouterr().err
+    assert "XADB_PRIVATE_ARTIFACT_MESSAGE" not in captured_stderr
+    assert sentinel not in captured_stderr
+    assert final_path.read_bytes() == payload
+    assert app.state.workspace.staging_dir(project_id, source_id).is_dir()
+    with app.state.database.connection() as connection:
+        row = connection.execute(
+            "SELECT status, stored_rel_path FROM source_files WHERE id = ?", (source_id,)
+        ).fetchone()
+        assert row is not None and row["status"] == "failed"
+        assert row["stored_rel_path"] is None
+        assert connection.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0] == 0
+
+
 def test_startup_retries_final_artifact_cleanup_after_transient_failure(
     source_context: tuple[FastAPI, TestClient, Path],
     monkeypatch: pytest.MonkeyPatch,
@@ -335,7 +389,7 @@ def test_upload_list_get_and_project_workflow_use_persisted_source(
     assert "stored_rel_path" not in source
 
     listed = client.get(f"/api/v1/projects/{project_id}/sources")
-    fetched = client.get(f"/api/v1/sources/{source['id']}")
+    fetched = client.get(f"/api/v1/projects/{project_id}/sources/{source['id']}")
     project = client.get(f"/api/v1/projects/{project_id}")
     workflow = client.get(f"/api/v1/projects/{project_id}/workflow")
 
@@ -345,7 +399,14 @@ def test_upload_list_get_and_project_workflow_use_persisted_source(
     assert project.json()["counts"]["sources"] == 1
     intake = next(stage for stage in workflow.json()["stages"] if stage["stage"] == "intake")
     assert intake["status"] == "done"
-    assert intake["detail_counts"] == {"sources": 1, "receiving": 0, "stored": 1, "failed": 0}
+    assert intake["detail_counts"] == {
+        "sources": 1,
+        "receiving": 0,
+        "stored": 1,
+        "failed": 0,
+        "cancelled": 0,
+        "integrity_mismatch": 0,
+    }
 
     with app.state.database.connection() as connection:
         row = connection.execute(
@@ -357,6 +418,55 @@ def test_upload_list_get_and_project_workflow_use_persisted_source(
         assert row["sha256"] == source["sha256"]
         assert app.state.audit_service.verify_chain(connection).ok
     assert str(app.state.workspace.root) not in uploaded.text
+
+
+def test_project_scoped_source_detail_does_not_disclose_cross_project_metadata(
+    source_context: tuple[FastAPI, TestClient, Path],
+) -> None:
+    app, client, _import_root = source_context
+    project_a = _create_project(client, "Isolation Project A")
+    project_b = _create_project(client, "Isolation Project B")
+    payload = b"record,value\n1,synthetic\n"
+
+    uploaded = _upload(client, project_a, "project-a-only.csv", payload)
+    assert uploaded.status_code == 201
+    source = uploaded.json()
+    source_id = source["id"]
+
+    listed_a = client.get(f"/api/v1/projects/{project_a}/sources")
+    listed_b = client.get(f"/api/v1/projects/{project_b}/sources")
+    detail_a = client.get(f"/api/v1/projects/{project_a}/sources/{source_id}")
+    detail_b = client.get(f"/api/v1/projects/{project_b}/sources/{source_id}")
+    detail_missing = client.get(f"/api/v1/projects/{project_a}/sources/{new_ulid()}")
+    legacy_unscoped = client.get(f"/api/v1/sources/{source_id}")
+
+    assert listed_a.status_code == listed_b.status_code == 200
+    assert [item["id"] for item in listed_a.json()["items"]] == [source_id]
+    assert listed_b.json()["items"] == []
+    assert detail_a.status_code == 200 and detail_a.json() == source
+    assert detail_b.status_code == detail_missing.status_code == 404
+    assert detail_b.headers["content-type"].startswith("application/problem+json")
+    for field in ("type", "title", "status", "code", "detail"):
+        assert detail_b.json()[field] == detail_missing.json()[field]
+    assert detail_b.json()["code"] == "SOURCE_NOT_FOUND"
+    assert "project-a-only.csv" not in detail_b.text
+    assert source["sha256"] not in detail_b.text
+    assert legacy_unscoped.status_code == 404
+    assert "project-a-only.csv" not in legacy_unscoped.text
+    assert source["sha256"] not in legacy_unscoped.text
+
+    with app.state.database.connection() as connection:
+        row = connection.execute(
+            "SELECT stored_rel_path FROM source_files WHERE id = ? AND project_id = ?",
+            (source_id, project_a),
+        ).fetchone()
+    assert row is not None
+    artifact = app.state.workspace.resolve_relative(row["stored_rel_path"])
+    project_a_originals = app.state.workspace.originals_dir(project_a).resolve()
+    project_b_dir = app.state.workspace.project_dir(project_b).resolve()
+    assert artifact.is_file()
+    assert artifact.is_relative_to(project_a_originals)
+    assert not artifact.is_relative_to(project_b_dir)
 
 
 def test_duplicate_upload_reuses_one_immutable_payload_and_records_duplicate(
@@ -1706,6 +1816,8 @@ def test_archived_project_rejects_upload_and_path_import(
             "receiving": 0,
             "stored": 0,
             "failed": 0,
+            "cancelled": 0,
+            "integrity_mismatch": 0,
         }
 
 
@@ -1799,7 +1911,7 @@ def test_startup_recovers_finalized_source_after_interrupted_database_commit(
         base_url="http://127.0.0.1:8000",
         raise_server_exceptions=False,
     ) as recovered_client:
-        response = recovered_client.get(f"/api/v1/sources/{source_id}")
+        response = recovered_client.get(f"/api/v1/projects/{project_id}/sources/{source_id}")
         assert response.status_code == 200
         assert response.json()["status"] == "stored"
         with recovered_app.state.database.connection() as connection:

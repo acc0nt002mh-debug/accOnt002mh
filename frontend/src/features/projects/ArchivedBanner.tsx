@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { getApiErrorMessage } from "../../api/errors";
-import { useRestoreSession } from "./hooks";
+import { useRestoreProject } from "./hooks";
 
 export function ArchivedBanner({ pid }: { pid: string }) {
-  const restoreSession = useRestoreSession();
+  const restoreSession = useRestoreProject();
   const [error, setError] = useState<string | null>(null);
 
   return (
     <section aria-labelledby="archived-project-title" className="archived-banner">
-      <h2 id="archived-project-title">This session is archived and read-only</h2>
-      <p>Restore this session to make it active again.</p>
+      <h2 id="archived-project-title">This Project is archived and read-only</h2>
+      <p>Restore this Project to make it active again.</p>
       <button
         className="button"
         disabled={restoreSession.isPending}

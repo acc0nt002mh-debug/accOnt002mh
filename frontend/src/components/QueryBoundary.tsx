@@ -12,6 +12,7 @@ interface QueryBoundaryProps<T> {
   emptyTitle?: string;
   emptyDescription?: string;
   errorTitle?: string;
+  staleMessage?: string;
 }
 
 export function QueryBoundary<T>({
@@ -22,6 +23,7 @@ export function QueryBoundary<T>({
   emptyTitle = "Nothing to show yet",
   emptyDescription,
   errorTitle = "Unable to load information",
+  staleMessage,
 }: QueryBoundaryProps<T>) {
   const data = query.data;
 
@@ -45,24 +47,32 @@ export function QueryBoundary<T>({
     return null;
   }
 
-  if (isEmpty?.(data)) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
-  }
+  const content = isEmpty?.(data)
+    ? <EmptyState title={emptyTitle} description={emptyDescription} />
+    : children(data);
 
-  const content = children(data);
-  if (query.isStale || query.isRefetchError) {
-    return (
-      <>
-        <div className="query-stale" role="status">
-          <span>Showing saved information that may be out of date.</span>
-          <button className="button" type="button" onClick={() => void query.refetch()}>
-            Refresh
-          </button>
-        </div>
-        {content}
-      </>
-    );
-  }
-
-  return content;
+  return (
+    <>
+      <div className="query-sync-region">
+        {query.isRefetchError ? (
+          <div className="query-sync-error" role="status">
+            <span>Could not sync the latest information. Showing the last saved view. {getApiErrorMessage(query.error)}</span>
+            <button className="button button--secondary" type="button" onClick={() => void query.refetch()}>
+              Retry sync
+            </button>
+          </div>
+        ) : query.isFetching ? (
+          <p className="query-sync-progress" role="status">Updating…</p>
+        ) : staleMessage && query.isStale ? (
+          <div className="query-stale" role="status">
+            <span>{staleMessage}</span>
+            <button className="button button--secondary" type="button" onClick={() => void query.refetch()}>
+              Refresh
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {content}
+    </>
+  );
 }

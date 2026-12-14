@@ -4,22 +4,22 @@ import { ActivityBar } from "./ActivityBar";
 import { ShellLayoutProvider } from "./ShellLayoutProvider";
 
 describe("ActivityBar", () => {
-  it("offers Sessions and Workflow and disables Workflow without an active Project", () => {
+  it("offers Projects and Workflow and disables Workflow without an active Project", () => {
     render(
       <ShellLayoutProvider>
-        <ActivityBar hasActiveSession={false} />
+        <ActivityBar hasActiveProject={false} />
       </ShellLayoutProvider>,
     );
 
     expect(screen.getByRole("navigation", { name: "Workspace activities" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sessions" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Projects" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Workflow" })).toBeDisabled();
   });
 
   it("switches panels and collapses when the selected activity is pressed again", () => {
     render(
       <ShellLayoutProvider>
-        <ActivityBar hasActiveSession />
+        <ActivityBar hasActiveProject />
       </ShellLayoutProvider>,
     );
 

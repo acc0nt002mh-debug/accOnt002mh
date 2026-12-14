@@ -146,7 +146,9 @@ def test_cleanup_reports_failure_when_source_staging_remains(
     settings_factory: Any,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
+    sentinel = r"XADB_PRIVATE_SENTINEL_C:\Users\synthetic\secret.csv"
     app = create_app(settings_factory(workspace_dir=tmp_path / "workspace"))
     with TestClient(app, base_url="http://127.0.0.1:8000"):
         project = app.state.project_service.create(ProjectCreate(name="Cleanup failure"), Actor())
@@ -163,7 +165,7 @@ def test_cleanup_reports_failure_when_source_staging_remains(
                 parent = os.fstat(path)
                 targeted = (parent.st_dev, parent.st_ino) == stage_identity
             if targeted:
-                raise PermissionError("simulated removal failure")
+                raise PermissionError(13, "XADB_PRIVATE_STAGING_MESSAGE", sentinel)
             return real_scandir(path)
 
         monkeypatch.setattr(service_module.os, "scandir", fail_owned_scan)
@@ -171,8 +173,17 @@ def test_cleanup_reports_failure_when_source_staging_remains(
             assert app.state.source_service._cleanup_staging(project.id, source_id) is False
 
         assert payload.exists()
+        assert payload.read_bytes() == b"cannot remove"
         assert "Could not clean source staging" in caplog.text
         assert "Source staging artifacts remain" in caplog.text
+        assert "XADB_PRIVATE_STAGING_MESSAGE" not in caplog.text
+        assert sentinel not in caplog.text
+        assert all(sentinel not in record.getMessage() for record in caplog.records)
+        captured_stderr = capsys.readouterr().err
+        assert "XADB_PRIVATE_STAGING_MESSAGE" not in captured_stderr
+        assert sentinel not in captured_stderr
+        with app.state.database.connection() as connection:
+            assert connection.execute("SELECT COUNT(*) FROM source_files").fetchone()[0] == 0
 
 
 @pytest.mark.skipif(

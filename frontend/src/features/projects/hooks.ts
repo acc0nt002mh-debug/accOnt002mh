@@ -13,20 +13,20 @@ import type {
 } from "../../api/contracts";
 import { queryKeys } from "../../api/queryKeys";
 
-export function useSessions(status: ProjectStatus, cursor?: string) {
+export function useProjects(status: ProjectStatus, cursor?: string) {
   const query: ProjectListQuery = { status, limit: 50, ...(cursor ? { cursor } : {}) };
   return useQuery({
     queryKey: queryKeys.projects(status, cursor),
-    queryFn: () => listProjects(query),
+    queryFn: ({ signal }) => listProjects(query, signal),
   });
 }
 
 export function useProject(pid: string | undefined) {
   return useQuery({
     queryKey: queryKeys.project(pid ?? ""),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!pid) throw new Error("A Project ID is required.");
-      return getProject(pid);
+      return getProject(pid, signal);
     },
     enabled: Boolean(pid),
   });
@@ -35,15 +35,15 @@ export function useProject(pid: string | undefined) {
 export function useProjectWorkflow(pid: string | undefined, enabled = Boolean(pid)) {
   return useQuery({
     queryKey: queryKeys.projectWorkflow(pid ?? ""),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!pid) throw new Error("A Project ID is required.");
-      return getProjectWorkflow(pid);
+      return getProjectWorkflow(pid, signal);
     },
     enabled: Boolean(pid) && enabled,
   });
 }
 
-export function useCreateSession() {
+export function useCreateProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ command, idempotencyKey }: { command: ProjectCreate; idempotencyKey: string }) =>
@@ -68,10 +68,10 @@ function useProjectStatusMutation(status: ProjectStatus) {
   });
 }
 
-export function useArchiveSession() {
+export function useArchiveProject() {
   return useProjectStatusMutation("archived");
 }
 
-export function useRestoreSession() {
+export function useRestoreProject() {
   return useProjectStatusMutation("active");
 }

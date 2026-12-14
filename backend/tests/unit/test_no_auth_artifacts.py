@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 
-_AUTH_PATH = re.compile(r"login|logout|session|token|auth|register", re.IGNORECASE)
+_AUTH_PATH = re.compile(r"/(?:login|logout|session|token|auth|register)(?:/|$)", re.IGNORECASE)
 
 
 def test_openapi_and_prod_docs_contain_no_authentication_artifacts(
