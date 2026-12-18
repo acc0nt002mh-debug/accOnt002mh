@@ -1,0 +1,1086 @@
+{
+  "baseline": {
+    "staged": 0,
+    "untracked_leaf_files": 55,
+    "modified_tracked": 32,
+    "commits_ahead": 1,
+    "deleted": 0,
+    "comparison_revision": "5339149557db0f25898f454ee1a113cdd4086849",
+    "head": "d53e831aa8a705bb1ab2d03f0f57ff0edc96430c",
+    "branch": "codex/xagenticdb-development"
+  },
+  "package_files_hashed": 107,
+  "source_file_count": 105,
+  "files": [
+    {
+      "type": "source",
+      "bytes": 46704,
+      "package_relative_path": "evidence/docs/architecture/product-architecture-understanding.md",
+      "git_status": "??",
+      "repo_relative_path": "docs/architecture/product-architecture-understanding.md",
+      "package_sha256": "92f7a8a19a99ce64dbbe4e54b86a74e3af9ae83c034c30c3fd9f0360ac3830cd",
+      "working_tree_sha256": "92f7a8a19a99ce64dbbe4e54b86a74e3af9ae83c034c30c3fd9f0360ac3830cd",
+      "head_content_sha256": null
+    },
+    {
+      "type": "source",
+      "bytes": 379826,
+      "package_relative_path": "evidence/backend/openapi/openapi.json",
+      "git_status": "M",
+      "repo_relative_path": "backend/openapi/openapi.json",
+      "package_sha256": "305ac03d6d44a8ca66def36b939bb83645402d794f3d01452acf5cc9da2926ab",
+      "working_tree_sha256": "305ac03d6d44a8ca66def36b939bb83645402d794f3d01452acf5cc9da2926ab",
+      "head_content_sha256": "6c37e97ac74ef7656c57816ab346f430c6170b34a01c933c3265975acdb8070e"
+    },
+    {
+      "type": "source",
+      "bytes": 1265,
+      "package_relative_path": "evidence/backend/scripts/export_openapi.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/scripts/export_openapi.py",
+      "package_sha256": "341959a7fad5554574d21900e2ed891161ec5bedf7c2af041e6878c43914e827",
+      "working_tree_sha256": "341959a7fad5554574d21900e2ed891161ec5bedf7c2af041e6878c43914e827",
+      "head_content_sha256": "1e9552614277797f47fc876a00473d64360fa2b3e547ed57630951c705e13b33"
+    },
+    {
+      "type": "source",
+      "bytes": 10189,
+      "package_relative_path": "evidence/backend/app/main.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/main.py",
+      "package_sha256": "8358f55da8af54ba8788700d4cb1e86ad635fbfadc0b1110f7af91d76a56ec2a",
+      "working_tree_sha256": "8358f55da8af54ba8788700d4cb1e86ad635fbfadc0b1110f7af91d76a56ec2a",
+      "head_content_sha256": "95cb16a56b581a5050cf32913a561e57c49787b69e7738bfbd3b0c48b1ec61cc"
+    },
+    {
+      "type": "source",
+      "bytes": 6164,
+      "package_relative_path": "evidence/backend/app/config.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/config.py",
+      "package_sha256": "41ef78aee7d2efb96dfdc7302892bf95b18957c6f7c5341a5d17c28b7fac0269",
+      "working_tree_sha256": "41ef78aee7d2efb96dfdc7302892bf95b18957c6f7c5341a5d17c28b7fac0269",
+      "head_content_sha256": "d2d99e333349f9956a10149a316d7403169f002f7b9cec0845a24fce5bc1509a"
+    },
+    {
+      "type": "source",
+      "bytes": 822,
+      "package_relative_path": "evidence/backend/app/api/v1/router.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/router.py",
+      "package_sha256": "d0a1b8304fb2d41be0cfab21f51566965e6866042c8dbc878879716e61ef51e8",
+      "working_tree_sha256": "d0a1b8304fb2d41be0cfab21f51566965e6866042c8dbc878879716e61ef51e8",
+      "head_content_sha256": "74e243515037c81e393428e744e217b9d495443faa422ddf2b302fa64ab85aed"
+    },
+    {
+      "type": "source",
+      "bytes": 1880,
+      "package_relative_path": "evidence/backend/app/api/v1/deps.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/deps.py",
+      "package_sha256": "b3b65404867328c7cabbbe67557c487b3f2d96ea28aa5aee858e43aaa400d539",
+      "working_tree_sha256": "b3b65404867328c7cabbbe67557c487b3f2d96ea28aa5aee858e43aaa400d539",
+      "head_content_sha256": "cfc609fa22c681f514960e8afb69a752a2d43b8e65b2c89d89b508afba3d858b"
+    },
+    {
+      "type": "source",
+      "bytes": 1325,
+      "package_relative_path": "evidence/backend/app/api/v1/planner.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/planner.py",
+      "package_sha256": "7329b5845c23eef7f6b21b07ff9e26246cf974a02eac80668edec88c80b9db55",
+      "working_tree_sha256": "7329b5845c23eef7f6b21b07ff9e26246cf974a02eac80668edec88c80b9db55",
+      "head_content_sha256": "7329b5845c23eef7f6b21b07ff9e26246cf974a02eac80668edec88c80b9db55"
+    },
+    {
+      "type": "source",
+      "bytes": 8886,
+      "package_relative_path": "evidence/backend/app/api/v1/sources.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/sources.py",
+      "package_sha256": "42ec9b4a282a2247f0984eb9d9365332533671ab64760b1ba874ad921d010e53",
+      "working_tree_sha256": "42ec9b4a282a2247f0984eb9d9365332533671ab64760b1ba874ad921d010e53",
+      "head_content_sha256": "64c87396b3b6e9e86ac62af475eabb7080f13c22da713d384a1fd480c19c1645"
+    },
+    {
+      "type": "source",
+      "bytes": 6079,
+      "package_relative_path": "evidence/backend/app/api/v1/uploads.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/uploads.py",
+      "package_sha256": "2e7ab8d41f82b2ed5ed09045992d1efbc4a3f3ce1da834ee726ca3637795a77c",
+      "working_tree_sha256": "2e7ab8d41f82b2ed5ed09045992d1efbc4a3f3ce1da834ee726ca3637795a77c",
+      "head_content_sha256": "2e7ab8d41f82b2ed5ed09045992d1efbc4a3f3ce1da834ee726ca3637795a77c"
+    },
+    {
+      "type": "source",
+      "bytes": 4343,
+      "package_relative_path": "evidence/backend/app/api/v1/datasets.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/datasets.py",
+      "package_sha256": "69e4eba5a76706576d7a2fb12240fb84f09752aea9ad10424dc848272a20f491",
+      "working_tree_sha256": "69e4eba5a76706576d7a2fb12240fb84f09752aea9ad10424dc848272a20f491",
+      "head_content_sha256": "69e4eba5a76706576d7a2fb12240fb84f09752aea9ad10424dc848272a20f491"
+    },
+    {
+      "type": "source",
+      "bytes": 8958,
+      "package_relative_path": "evidence/backend/app/api/v1/projects.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/projects.py",
+      "package_sha256": "63f70a850cfc2a45c0331df94adcac12957864d5bad74f8bff833c268415ecfa",
+      "working_tree_sha256": "63f70a850cfc2a45c0331df94adcac12957864d5bad74f8bff833c268415ecfa",
+      "head_content_sha256": "9b8949a0cfc44793a060085fab5ba49624ed9c58976ece6a200e3726cada53b4"
+    },
+    {
+      "type": "source",
+      "bytes": 10323,
+      "package_relative_path": "evidence/backend/app/api/v1/jobs.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/api/v1/jobs.py",
+      "package_sha256": "114c2aecacc1dccc32f754269eb51443f72af0deb625f4ea96fcd3a02fac3037",
+      "working_tree_sha256": "114c2aecacc1dccc32f754269eb51443f72af0deb625f4ea96fcd3a02fac3037",
+      "head_content_sha256": "114c2aecacc1dccc32f754269eb51443f72af0deb625f4ea96fcd3a02fac3037"
+    },
+    {
+      "type": "source",
+      "bytes": 10487,
+      "package_relative_path": "evidence/backend/app/api/v1/deletion.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/api/v1/deletion.py",
+      "package_sha256": "7adce5ad48b965c156f03423ccaf7a2f810df334e65e180c78e5beca820096d3",
+      "working_tree_sha256": "7adce5ad48b965c156f03423ccaf7a2f810df334e65e180c78e5beca820096d3",
+      "head_content_sha256": "26e644a7c83ce5cec9c09ca511362d49e44021d119a0cf7bd113389b0d189c42"
+    },
+    {
+      "type": "source",
+      "bytes": 48,
+      "package_relative_path": "evidence/backend/app/planner/__init__.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/planner/__init__.py",
+      "package_sha256": "1fc2e003015234516ec33839f99ac15089837c8b57d0359ac1918e94c4733fdb",
+      "working_tree_sha256": "1fc2e003015234516ec33839f99ac15089837c8b57d0359ac1918e94c4733fdb",
+      "head_content_sha256": "1fc2e003015234516ec33839f99ac15089837c8b57d0359ac1918e94c4733fdb"
+    },
+    {
+      "type": "source",
+      "bytes": 2668,
+      "package_relative_path": "evidence/backend/app/planner/models.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/planner/models.py",
+      "package_sha256": "ae79abff9345c9748dcaead0ad60de15ca26020d77abab50d15ed211d5297ea6",
+      "working_tree_sha256": "ae79abff9345c9748dcaead0ad60de15ca26020d77abab50d15ed211d5297ea6",
+      "head_content_sha256": "ae79abff9345c9748dcaead0ad60de15ca26020d77abab50d15ed211d5297ea6"
+    },
+    {
+      "type": "source",
+      "bytes": 7779,
+      "package_relative_path": "evidence/backend/app/planner/service.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/planner/service.py",
+      "package_sha256": "3f75fdc29944f75d2779050bb6899a42158fe744960b7fba28f9777a482242d1",
+      "working_tree_sha256": "3f75fdc29944f75d2779050bb6899a42158fe744960b7fba28f9777a482242d1",
+      "head_content_sha256": "3f75fdc29944f75d2779050bb6899a42158fe744960b7fba28f9777a482242d1"
+    },
+    {
+      "type": "source",
+      "bytes": 56,
+      "package_relative_path": "evidence/backend/app/datasets/__init__.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/datasets/__init__.py",
+      "package_sha256": "da4eb8e51a4154dd626cf132362f57e79a1e8a65b3ff79b651819e8a700d795c",
+      "working_tree_sha256": "da4eb8e51a4154dd626cf132362f57e79a1e8a65b3ff79b651819e8a700d795c",
+      "head_content_sha256": "da4eb8e51a4154dd626cf132362f57e79a1e8a65b3ff79b651819e8a700d795c"
+    },
+    {
+      "type": "source",
+      "bytes": 2537,
+      "package_relative_path": "evidence/backend/app/datasets/models.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/datasets/models.py",
+      "package_sha256": "d6ae59d24a82afd144c3bf53f6d6c5e56da03b8b179e55d3ef91dbb00a841279",
+      "working_tree_sha256": "d6ae59d24a82afd144c3bf53f6d6c5e56da03b8b179e55d3ef91dbb00a841279",
+      "head_content_sha256": "d6ae59d24a82afd144c3bf53f6d6c5e56da03b8b179e55d3ef91dbb00a841279"
+    },
+    {
+      "type": "source",
+      "bytes": 30815,
+      "package_relative_path": "evidence/backend/app/datasets/repository.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/datasets/repository.py",
+      "package_sha256": "ca0c7efa147052876940efe5b4d31a071d0e46959662d511fd541a12f0eeb80e",
+      "working_tree_sha256": "ca0c7efa147052876940efe5b4d31a071d0e46959662d511fd541a12f0eeb80e",
+      "head_content_sha256": "ca0c7efa147052876940efe5b4d31a071d0e46959662d511fd541a12f0eeb80e"
+    },
+    {
+      "type": "source",
+      "bytes": 41720,
+      "package_relative_path": "evidence/backend/app/datasets/service.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/datasets/service.py",
+      "package_sha256": "055c0da29e346bb6c1200c811dd20a793472d13404f9e0802095ee2840c19798",
+      "working_tree_sha256": "055c0da29e346bb6c1200c811dd20a793472d13404f9e0802095ee2840c19798",
+      "head_content_sha256": "4aa878d986048119d52095ab4dbc425a3468e83a24f4c7bfc0f45229d9b469b8"
+    },
+    {
+      "type": "source",
+      "bytes": 48417,
+      "package_relative_path": "evidence/backend/app/datasets/conversion.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/datasets/conversion.py",
+      "package_sha256": "f0d148b2ed73caa1037f9f7ee88b3230e3dfd2f4e9816a32e8edfe13c87c0653",
+      "working_tree_sha256": "f0d148b2ed73caa1037f9f7ee88b3230e3dfd2f4e9816a32e8edfe13c87c0653",
+      "head_content_sha256": "f0d148b2ed73caa1037f9f7ee88b3230e3dfd2f4e9816a32e8edfe13c87c0653"
+    },
+    {
+      "type": "source",
+      "bytes": 44792,
+      "package_relative_path": "evidence/backend/app/datasets/workflow.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/datasets/workflow.py",
+      "package_sha256": "d420c2895814ce0fb3bda58a74b91c2a5bd3b515bd663a5a7dc3900f6bff69ee",
+      "working_tree_sha256": "d420c2895814ce0fb3bda58a74b91c2a5bd3b515bd663a5a7dc3900f6bff69ee",
+      "head_content_sha256": "d420c2895814ce0fb3bda58a74b91c2a5bd3b515bd663a5a7dc3900f6bff69ee"
+    },
+    {
+      "type": "source",
+      "bytes": 57,
+      "package_relative_path": "evidence/backend/app/ingestion/__init__.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/ingestion/__init__.py",
+      "package_sha256": "e71b072478adb5430dab7e08e9a44f8946ba892414736a41b10188d954cf7a87",
+      "working_tree_sha256": "e71b072478adb5430dab7e08e9a44f8946ba892414736a41b10188d954cf7a87",
+      "head_content_sha256": "aeac85e91e8fa27b1d186302d058f4e33c475e884996da47279a96fc23e40be3"
+    },
+    {
+      "type": "source",
+      "bytes": 1968,
+      "package_relative_path": "evidence/backend/app/ingestion/models.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/ingestion/models.py",
+      "package_sha256": "2f63ee0978b9522d293f2135e431d683e435959d42cb38d23e24202f61b51c8a",
+      "working_tree_sha256": "2f63ee0978b9522d293f2135e431d683e435959d42cb38d23e24202f61b51c8a",
+      "head_content_sha256": "69e1f6dec61c76dea220e6f599717e279fa8ab8175c3f6fe557fc06d57e843c9"
+    },
+    {
+      "type": "source",
+      "bytes": 14723,
+      "package_relative_path": "evidence/backend/app/ingestion/repository.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/ingestion/repository.py",
+      "package_sha256": "6dc3354d846bf5845d93f3442d44c440b0b24aa6794b9ce43ba7be9cd0cf517c",
+      "working_tree_sha256": "6dc3354d846bf5845d93f3442d44c440b0b24aa6794b9ce43ba7be9cd0cf517c",
+      "head_content_sha256": "708021624a1744d83d14ed2518b9123381c42d9a5e20fe926c32359860c3f54e"
+    },
+    {
+      "type": "source",
+      "bytes": 73817,
+      "package_relative_path": "evidence/backend/app/ingestion/service.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/ingestion/service.py",
+      "package_sha256": "653ae4af0d254394157c4672e516000380982b2e56b5c65ae37402e163684b4c",
+      "working_tree_sha256": "653ae4af0d254394157c4672e516000380982b2e56b5c65ae37402e163684b4c",
+      "head_content_sha256": "daa238ac73593354c0ec81c0ab768ee134cb0526c0ba214248e25761c1176422"
+    },
+    {
+      "type": "source",
+      "bytes": 1243,
+      "package_relative_path": "evidence/backend/app/ingestion/resumable_models.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/ingestion/resumable_models.py",
+      "package_sha256": "f454b216f0ae428bb0517ce33ebf92af143713aa225a32e84783cb9cdc373273",
+      "working_tree_sha256": "f454b216f0ae428bb0517ce33ebf92af143713aa225a32e84783cb9cdc373273",
+      "head_content_sha256": "f454b216f0ae428bb0517ce33ebf92af143713aa225a32e84783cb9cdc373273"
+    },
+    {
+      "type": "source",
+      "bytes": 7730,
+      "package_relative_path": "evidence/backend/app/ingestion/resumable_repository.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/ingestion/resumable_repository.py",
+      "package_sha256": "ed565d3017e1be0d3fb3792f0fad74364631851bbab7b5bb7b34b97b34996542",
+      "working_tree_sha256": "ed565d3017e1be0d3fb3792f0fad74364631851bbab7b5bb7b34b97b34996542",
+      "head_content_sha256": "ed565d3017e1be0d3fb3792f0fad74364631851bbab7b5bb7b34b97b34996542"
+    },
+    {
+      "type": "source",
+      "bytes": 36675,
+      "package_relative_path": "evidence/backend/app/ingestion/resumable_service.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/ingestion/resumable_service.py",
+      "package_sha256": "45db9e9b0b4b8bce4a8491af78ab3ce363789a66e9c4174a219edd2e53c7c631",
+      "working_tree_sha256": "45db9e9b0b4b8bce4a8491af78ab3ce363789a66e9c4174a219edd2e53c7c631",
+      "head_content_sha256": "45db9e9b0b4b8bce4a8491af78ab3ce363789a66e9c4174a219edd2e53c7c631"
+    },
+    {
+      "type": "source",
+      "bytes": 751,
+      "package_relative_path": "evidence/backend/app/ingestion/upload.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/ingestion/upload.py",
+      "package_sha256": "3e432a09fbb32f2120dbfbb893936e8a36f3ddea19d6e03e4048372a1bdb6630",
+      "working_tree_sha256": "3e432a09fbb32f2120dbfbb893936e8a36f3ddea19d6e03e4048372a1bdb6630",
+      "head_content_sha256": "0ebb965c6b18daa0447115872de62e516fb67f77d9767e9be08f6dac37214f12"
+    },
+    {
+      "type": "source",
+      "bytes": 588,
+      "package_relative_path": "evidence/backend/app/ingestion/import_path.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/ingestion/import_path.py",
+      "package_sha256": "e3c0448b2a5332b763bb991eb11795a0b591b0a3afb87f626990e6b6d54c06f7",
+      "working_tree_sha256": "e3c0448b2a5332b763bb991eb11795a0b591b0a3afb87f626990e6b6d54c06f7",
+      "head_content_sha256": "ef035d48011362d6c30a84b9e1d43bb5640ba30786f312d15c07f1e29b29892b"
+    },
+    {
+      "type": "source",
+      "bytes": 1569,
+      "package_relative_path": "evidence/backend/app/ingestion/sniff_magic.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/ingestion/sniff_magic.py",
+      "package_sha256": "a2e5a90ea37ebe02004a0c883f8893dd3dcb4b63b961d52ac26362b88672e952",
+      "working_tree_sha256": "a2e5a90ea37ebe02004a0c883f8893dd3dcb4b63b961d52ac26362b88672e952",
+      "head_content_sha256": "29c03652d6cf4b104fa7fe57c2a1bc12ecf17dd70029ba5ed4f2307343f2a087"
+    },
+    {
+      "type": "source",
+      "bytes": 52,
+      "package_relative_path": "evidence/backend/app/jobs/__init__.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/jobs/__init__.py",
+      "package_sha256": "40a2f9d7505c3be41a65dcd55951f42ddada545242e7d9d45763386ea03f0e08",
+      "working_tree_sha256": "40a2f9d7505c3be41a65dcd55951f42ddada545242e7d9d45763386ea03f0e08",
+      "head_content_sha256": "40a2f9d7505c3be41a65dcd55951f42ddada545242e7d9d45763386ea03f0e08"
+    },
+    {
+      "type": "source",
+      "bytes": 4717,
+      "package_relative_path": "evidence/backend/app/jobs/diagnostics.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/jobs/diagnostics.py",
+      "package_sha256": "e12a0542c9da6dfd4680937738921ce4b934729ad5ee26427e11a33903cfe9b6",
+      "working_tree_sha256": "e12a0542c9da6dfd4680937738921ce4b934729ad5ee26427e11a33903cfe9b6",
+      "head_content_sha256": "e12a0542c9da6dfd4680937738921ce4b934729ad5ee26427e11a33903cfe9b6"
+    },
+    {
+      "type": "source",
+      "bytes": 3308,
+      "package_relative_path": "evidence/backend/app/jobs/models.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/jobs/models.py",
+      "package_sha256": "5a7f148de7a52821d3c6963f4c4d4f3cee1c5aabbf7895e474fbd0c8e7d1dcdc",
+      "working_tree_sha256": "5a7f148de7a52821d3c6963f4c4d4f3cee1c5aabbf7895e474fbd0c8e7d1dcdc",
+      "head_content_sha256": "5a7f148de7a52821d3c6963f4c4d4f3cee1c5aabbf7895e474fbd0c8e7d1dcdc"
+    },
+    {
+      "type": "source",
+      "bytes": 17686,
+      "package_relative_path": "evidence/backend/app/jobs/repository.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/jobs/repository.py",
+      "package_sha256": "ceed3e794b29d902252888c9d2dabe09ffe5c54513f9aef1c25a70a9fb02d507",
+      "working_tree_sha256": "ceed3e794b29d902252888c9d2dabe09ffe5c54513f9aef1c25a70a9fb02d507",
+      "head_content_sha256": "ceed3e794b29d902252888c9d2dabe09ffe5c54513f9aef1c25a70a9fb02d507"
+    },
+    {
+      "type": "source",
+      "bytes": 27832,
+      "package_relative_path": "evidence/backend/app/jobs/service.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/jobs/service.py",
+      "package_sha256": "a0a172f85db9f55f0a7b0e2548013e0520b9141582476a30991d97b91ea85bf3",
+      "working_tree_sha256": "a0a172f85db9f55f0a7b0e2548013e0520b9141582476a30991d97b91ea85bf3",
+      "head_content_sha256": "664be33aa2b9cad249631d98979c0af1682150114a97a08b7276fab6f10c0904"
+    },
+    {
+      "type": "source",
+      "bytes": 3160,
+      "package_relative_path": "evidence/backend/app/jobs/runner.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/jobs/runner.py",
+      "package_sha256": "f88d46da6f3abbeaebd5d586c6c3a1bccdb3e2c51a26a7a4b31ee0cae56b3d51",
+      "working_tree_sha256": "f88d46da6f3abbeaebd5d586c6c3a1bccdb3e2c51a26a7a4b31ee0cae56b3d51",
+      "head_content_sha256": "ae95484fde5d029b46487071becab5c2a4c18272970dab5f3e1e0ceb3380c156"
+    },
+    {
+      "type": "source",
+      "bytes": 11949,
+      "package_relative_path": "evidence/backend/app/jobs/worker.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/jobs/worker.py",
+      "package_sha256": "568319f18335146efb66f23f0f2290905dbd2e5aad684ddf3c34f9ee55578fa2",
+      "working_tree_sha256": "568319f18335146efb66f23f0f2290905dbd2e5aad684ddf3c34f9ee55578fa2",
+      "head_content_sha256": "568319f18335146efb66f23f0f2290905dbd2e5aad684ddf3c34f9ee55578fa2"
+    },
+    {
+      "type": "source",
+      "bytes": 9061,
+      "package_relative_path": "evidence/backend/app/projects/models.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/projects/models.py",
+      "package_sha256": "f92fc09e96bcdeb673bf6e70dddf2928bebf8c16d99444b69d4884f21aea2d57",
+      "working_tree_sha256": "f92fc09e96bcdeb673bf6e70dddf2928bebf8c16d99444b69d4884f21aea2d57",
+      "head_content_sha256": "005fa2d49820c6af5d0187939ad2bb6163866cab1ade6dda03eea5f7b9a7041c"
+    },
+    {
+      "type": "source",
+      "bytes": 3691,
+      "package_relative_path": "evidence/backend/app/projects/repository.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/projects/repository.py",
+      "package_sha256": "06adba594ed3fc6c78864add8cb3f3180ef2ebf21ea1ff8ea32d349fd4e3efe6",
+      "working_tree_sha256": "06adba594ed3fc6c78864add8cb3f3180ef2ebf21ea1ff8ea32d349fd4e3efe6",
+      "head_content_sha256": "74bd1e8c2e3defc45aec848171d4eecfdbc088b3386a871e8b74f12649eaa0dd"
+    },
+    {
+      "type": "source",
+      "bytes": 13412,
+      "package_relative_path": "evidence/backend/app/projects/service.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/projects/service.py",
+      "package_sha256": "32fa5e84d1b0712fee189aa253bc20c079236177254a21df4787b156a2c8efea",
+      "working_tree_sha256": "32fa5e84d1b0712fee189aa253bc20c079236177254a21df4787b156a2c8efea",
+      "head_content_sha256": "541a1997f4874ee18a949d51e7f30775abe653852d453d2f5642bf563c3bfa22"
+    },
+    {
+      "type": "source",
+      "bytes": 8828,
+      "package_relative_path": "evidence/backend/app/projects/workflow.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/projects/workflow.py",
+      "package_sha256": "ad359bc76a7053025bc46ace93bb94a9ba7bdc888785e27f2f9e2159d776406f",
+      "working_tree_sha256": "ad359bc76a7053025bc46ace93bb94a9ba7bdc888785e27f2f9e2159d776406f",
+      "head_content_sha256": "92407721615eda87d8c114f0abb9850d5ad8a6f4ba2bdf42a40f694f714bc9fc"
+    },
+    {
+      "type": "source",
+      "bytes": 6445,
+      "package_relative_path": "evidence/backend/app/idempotency/store.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/idempotency/store.py",
+      "package_sha256": "2ff18efe7ff89719acc3ec89d7e09a0f8a1af673093a6398406c18c2e2109c2a",
+      "working_tree_sha256": "2ff18efe7ff89719acc3ec89d7e09a0f8a1af673093a6398406c18c2e2109c2a",
+      "head_content_sha256": "9d3a771d3a6fb03f5c52c5e81ee7fc24e52be0c78024a6d69a262505064857de"
+    },
+    {
+      "type": "source",
+      "bytes": 12952,
+      "package_relative_path": "evidence/backend/app/audit/service.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/audit/service.py",
+      "package_sha256": "c0ab8eea5f1bb4b0978cfda78c39d0c59ac328d88b06c39d1a7873a3b71b0313",
+      "working_tree_sha256": "c0ab8eea5f1bb4b0978cfda78c39d0c59ac328d88b06c39d1a7873a3b71b0313",
+      "head_content_sha256": "508276013448c8cd33c280856ef5656b8aba368caa4bc4d21c62ce33c40df1a2"
+    },
+    {
+      "type": "source",
+      "bytes": 2540,
+      "package_relative_path": "evidence/backend/app/core/canonical_json.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/core/canonical_json.py",
+      "package_sha256": "689af1e5cb3b57d3f969dd81835362f4e938c1a15f62e9e185e9b7812f012c4b",
+      "working_tree_sha256": "689af1e5cb3b57d3f969dd81835362f4e938c1a15f62e9e185e9b7812f012c4b",
+      "head_content_sha256": "b5967caa7e5e2d1131eb69b2b576ce77234222bce2998859e99f30622a78b3cb"
+    },
+    {
+      "type": "source",
+      "bytes": 4024,
+      "package_relative_path": "evidence/backend/app/core/errors.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/core/errors.py",
+      "package_sha256": "a9bdabfb2d02b6ff5e390e1d27a2d18f53ee6c27a1dee0a0c21852b004e57608",
+      "working_tree_sha256": "a9bdabfb2d02b6ff5e390e1d27a2d18f53ee6c27a1dee0a0c21852b004e57608",
+      "head_content_sha256": "071903a8abdf0629aad672c6d1a6480a04fef988e9b3e16bfb11a917faf429f1"
+    },
+    {
+      "type": "source",
+      "bytes": 1130,
+      "package_relative_path": "evidence/backend/app/core/sqlite_errors.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/core/sqlite_errors.py",
+      "package_sha256": "7640b8bc76ff77fa1fd399596f85c445292c1cf5448556c74b4105366595b265",
+      "working_tree_sha256": "7640b8bc76ff77fa1fd399596f85c445292c1cf5448556c74b4105366595b265",
+      "head_content_sha256": "9cee6ca9b882c121ad418d12006e1d14d3eb68168d4e007beefbfaa412759dff"
+    },
+    {
+      "type": "source",
+      "bytes": 2958,
+      "package_relative_path": "evidence/backend/app/storage/commit.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/commit.py",
+      "package_sha256": "31b98887ad92b86def2387b3f47218c61eb6a77f3e65cf87d7181985909dac28",
+      "working_tree_sha256": "31b98887ad92b86def2387b3f47218c61eb6a77f3e65cf87d7181985909dac28",
+      "head_content_sha256": "665c14c5c97b8f1f8973ed62fcb2f18c226dc6283f11acdd8c3160975941bff9"
+    },
+    {
+      "type": "source",
+      "bytes": 2585,
+      "package_relative_path": "evidence/backend/app/storage/locks.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/locks.py",
+      "package_sha256": "ce54667fa1bdb3934cc182ed06de50f516bf1538225ae46bf47962609075c662",
+      "working_tree_sha256": "ce54667fa1bdb3934cc182ed06de50f516bf1538225ae46bf47962609075c662",
+      "head_content_sha256": "ce54667fa1bdb3934cc182ed06de50f516bf1538225ae46bf47962609075c662"
+    },
+    {
+      "type": "source",
+      "bytes": 7476,
+      "package_relative_path": "evidence/backend/app/storage/migrate.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/storage/migrate.py",
+      "package_sha256": "da4304d48709fd4103eaa7f3b644ed0a014698bffaaa0d03fb9382f5036ddb8f",
+      "working_tree_sha256": "da4304d48709fd4103eaa7f3b644ed0a014698bffaaa0d03fb9382f5036ddb8f",
+      "head_content_sha256": "5c2f791b4646a6b1e76d65f87b745701c6f9b0ee66e444b45dd684533261a107"
+    },
+    {
+      "type": "source",
+      "bytes": 4369,
+      "package_relative_path": "evidence/backend/app/storage/sqlite.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/sqlite.py",
+      "package_sha256": "340e16dcdc4212f2e3e5473040f9be09b5e4f62864f0a437b74a97be6d5c2223",
+      "working_tree_sha256": "340e16dcdc4212f2e3e5473040f9be09b5e4f62864f0a437b74a97be6d5c2223",
+      "head_content_sha256": "0dcefc7db2465b8841045238b12aa8e61af084d530e01d746cd413e87ede2fef"
+    },
+    {
+      "type": "source",
+      "bytes": 4162,
+      "package_relative_path": "evidence/backend/app/storage/workspace.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/storage/workspace.py",
+      "package_sha256": "d0d3c801c20657f1e752cac5d50b1a95fb5a63aaa95931d6099a975b1059c4a0",
+      "working_tree_sha256": "d0d3c801c20657f1e752cac5d50b1a95fb5a63aaa95931d6099a975b1059c4a0",
+      "head_content_sha256": "2c09723ac65c424d91af46fa480fbcc823e50894049727465d101c36b8c2de1b"
+    },
+    {
+      "type": "source",
+      "bytes": 49,
+      "package_relative_path": "evidence/backend/app/deletion/__init__.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/deletion/__init__.py",
+      "package_sha256": "840b9fce71f06ed45414334c93b7d22bae53f2010f4f85d52b1fb68c5fd3da01",
+      "working_tree_sha256": "840b9fce71f06ed45414334c93b7d22bae53f2010f4f85d52b1fb68c5fd3da01",
+      "head_content_sha256": "840b9fce71f06ed45414334c93b7d22bae53f2010f4f85d52b1fb68c5fd3da01"
+    },
+    {
+      "type": "source",
+      "bytes": 23246,
+      "package_relative_path": "evidence/backend/app/deletion/gc.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/deletion/gc.py",
+      "package_sha256": "ec4168cf39e00ae345599133ce446e228dc8aee14581fc5c15fcf34910354381",
+      "working_tree_sha256": "ec4168cf39e00ae345599133ce446e228dc8aee14581fc5c15fcf34910354381",
+      "head_content_sha256": "d34e0de7b3e48a7abfbf2e829f73658dd45e2537ce522f463ac51069a08790e3"
+    },
+    {
+      "type": "source",
+      "bytes": 2581,
+      "package_relative_path": "evidence/backend/app/deletion/models.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/deletion/models.py",
+      "package_sha256": "6c8fd0002c93de2d25509d5c49971f454d67d5640781141774a370a59f99cd7a",
+      "working_tree_sha256": "6c8fd0002c93de2d25509d5c49971f454d67d5640781141774a370a59f99cd7a",
+      "head_content_sha256": "6c8fd0002c93de2d25509d5c49971f454d67d5640781141774a370a59f99cd7a"
+    },
+    {
+      "type": "source",
+      "bytes": 14573,
+      "package_relative_path": "evidence/backend/app/deletion/repository.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/deletion/repository.py",
+      "package_sha256": "a1810366e479562235a835b8f2d0b6f8fbc8bf370c9bb5d5273563e9d3d5ae56",
+      "working_tree_sha256": "a1810366e479562235a835b8f2d0b6f8fbc8bf370c9bb5d5273563e9d3d5ae56",
+      "head_content_sha256": "a1810366e479562235a835b8f2d0b6f8fbc8bf370c9bb5d5273563e9d3d5ae56"
+    },
+    {
+      "type": "source",
+      "bytes": 47422,
+      "package_relative_path": "evidence/backend/app/deletion/service.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/app/deletion/service.py",
+      "package_sha256": "bffa5f27b6c2d53cb18fe32ddf6d56f2f42d59a31f5df6254dd34bea5b56685b",
+      "working_tree_sha256": "bffa5f27b6c2d53cb18fe32ddf6d56f2f42d59a31f5df6254dd34bea5b56685b",
+      "head_content_sha256": "20629d97a9cec4da02aaca0cc5dc28a65c7491d514ac568479496c627b68ce75"
+    },
+    {
+      "type": "source",
+      "bytes": 2801,
+      "package_relative_path": "evidence/backend/app/deletion/source_purge_models.py",
+      "git_status": "??",
+      "repo_relative_path": "backend/app/deletion/source_purge_models.py",
+      "package_sha256": "e279dcf9dad8114d82482d65a371b3c43bd0887d34b8c6ba5ac2c073bd02ff51",
+      "working_tree_sha256": "e279dcf9dad8114d82482d65a371b3c43bd0887d34b8c6ba5ac2c073bd02ff51",
+      "head_content_sha256": null
+    },
+    {
+      "type": "source",
+      "bytes": 13523,
+      "package_relative_path": "evidence/backend/app/deletion/source_purge_repository.py",
+      "git_status": "??",
+      "repo_relative_path": "backend/app/deletion/source_purge_repository.py",
+      "package_sha256": "46b88d5242f864661d2e0fef7864e033665985878438937e47dd0b42a935c48d",
+      "working_tree_sha256": "46b88d5242f864661d2e0fef7864e033665985878438937e47dd0b42a935c48d",
+      "head_content_sha256": null
+    },
+    {
+      "type": "source",
+      "bytes": 35995,
+      "package_relative_path": "evidence/backend/app/deletion/source_purge_service.py",
+      "git_status": "??",
+      "repo_relative_path": "backend/app/deletion/source_purge_service.py",
+      "package_sha256": "20272d980fdbc485691e9e3fc04d8bcb3b7de3eceeb243f7d4715792253466e3",
+      "working_tree_sha256": "20272d980fdbc485691e9e3fc04d8bcb3b7de3eceeb243f7d4715792253466e3",
+      "head_content_sha256": null
+    },
+    {
+      "type": "source",
+      "bytes": 4046,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0001_init.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0001_init.sql",
+      "package_sha256": "7dda561c7771f405fb893ba9c5d2b3bb4094a34375e34937083f7f240102d8e6",
+      "working_tree_sha256": "7dda561c7771f405fb893ba9c5d2b3bb4094a34375e34937083f7f240102d8e6",
+      "head_content_sha256": "37a11b4197bab2db96bc7f3b5afd6e091e8ccff9235c94fc9ec0cbd40bb65d15"
+    },
+    {
+      "type": "source",
+      "bytes": 3275,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0002_jobs.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0002_jobs.sql",
+      "package_sha256": "8c29471ebcef305ec559c2e95aa5c0dcef7969c342a3a9c8fcf867487002358a",
+      "working_tree_sha256": "8c29471ebcef305ec559c2e95aa5c0dcef7969c342a3a9c8fcf867487002358a",
+      "head_content_sha256": "8c29471ebcef305ec559c2e95aa5c0dcef7969c342a3a9c8fcf867487002358a"
+    },
+    {
+      "type": "source",
+      "bytes": 6219,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0003_datasets.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0003_datasets.sql",
+      "package_sha256": "4c10871554b92ba423d14ae9eb0a66f74917bf966ad58cfac21f39583e4da55a",
+      "working_tree_sha256": "4c10871554b92ba423d14ae9eb0a66f74917bf966ad58cfac21f39583e4da55a",
+      "head_content_sha256": "4c10871554b92ba423d14ae9eb0a66f74917bf966ad58cfac21f39583e4da55a"
+    },
+    {
+      "type": "source",
+      "bytes": 2498,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0004_upload_sessions.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0004_upload_sessions.sql",
+      "package_sha256": "e2f33eca44be93c5699ae05da6ff52c42f2d1e79efc5b959eb958417805decb4",
+      "working_tree_sha256": "e2f33eca44be93c5699ae05da6ff52c42f2d1e79efc5b959eb958417805decb4",
+      "head_content_sha256": "e2f33eca44be93c5699ae05da6ff52c42f2d1e79efc5b959eb958417805decb4"
+    },
+    {
+      "type": "source",
+      "bytes": 9931,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0005_lineage_attempt_fencing.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0005_lineage_attempt_fencing.sql",
+      "package_sha256": "010d10c8da9e38c8c48b0360da574882acab3760de8db5dc13e9c7e9847615f5",
+      "working_tree_sha256": "010d10c8da9e38c8c48b0360da574882acab3760de8db5dc13e9c7e9847615f5",
+      "head_content_sha256": "010d10c8da9e38c8c48b0360da574882acab3760de8db5dc13e9c7e9847615f5"
+    },
+    {
+      "type": "source",
+      "bytes": 9782,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0006_explicit_dataset_identity.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0006_explicit_dataset_identity.sql",
+      "package_sha256": "4846578f6c4a6640b7485998ddee191960cef5ccf77744f37789ed0f2906bff3",
+      "working_tree_sha256": "4846578f6c4a6640b7485998ddee191960cef5ccf77744f37789ed0f2906bff3",
+      "head_content_sha256": "4846578f6c4a6640b7485998ddee191960cef5ccf77744f37789ed0f2906bff3"
+    },
+    {
+      "type": "source",
+      "bytes": 19204,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0007_dataset_version_deletion.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0007_dataset_version_deletion.sql",
+      "package_sha256": "766d19787c1e3b73b9a51e5794132648b0226e8787df586dc6ab690dfe47022a",
+      "working_tree_sha256": "766d19787c1e3b73b9a51e5794132648b0226e8787df586dc6ab690dfe47022a",
+      "head_content_sha256": "766d19787c1e3b73b9a51e5794132648b0226e8787df586dc6ab690dfe47022a"
+    },
+    {
+      "type": "source",
+      "bytes": 9879,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0008_deletion_closure_and_gc_guards.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0008_deletion_closure_and_gc_guards.sql",
+      "package_sha256": "614fe472dc4b2a1d3a065937788b8983bd40ef5c14c1ec19ed410fabab032b4a",
+      "working_tree_sha256": "614fe472dc4b2a1d3a065937788b8983bd40ef5c14c1ec19ed410fabab032b4a",
+      "head_content_sha256": "614fe472dc4b2a1d3a065937788b8983bd40ef5c14c1ec19ed410fabab032b4a"
+    },
+    {
+      "type": "source",
+      "bytes": 5799,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0009_live_deletion_authorization.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0009_live_deletion_authorization.sql",
+      "package_sha256": "2d2ada3690d11e7fe7b87bbf72dde22623d691ae6b951f5fae6a054fd39f1c1f",
+      "working_tree_sha256": "2d2ada3690d11e7fe7b87bbf72dde22623d691ae6b951f5fae6a054fd39f1c1f",
+      "head_content_sha256": "2d2ada3690d11e7fe7b87bbf72dde22623d691ae6b951f5fae6a054fd39f1c1f"
+    },
+    {
+      "type": "source",
+      "bytes": 6074,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0010_active_scope_and_transition_guards.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0010_active_scope_and_transition_guards.sql",
+      "package_sha256": "caeeead58c522c4572795b8d052e6ab20e4d72d0f3140bc4e0ef2b175a7be012",
+      "working_tree_sha256": "caeeead58c522c4572795b8d052e6ab20e4d72d0f3140bc4e0ef2b175a7be012",
+      "head_content_sha256": "caeeead58c522c4572795b8d052e6ab20e4d72d0f3140bc4e0ef2b175a7be012"
+    },
+    {
+      "type": "source",
+      "bytes": 965,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0011_protecting_scope_barrier_retirement.sql",
+      "git_status": "clean",
+      "repo_relative_path": "backend/app/storage/migrations/0011_protecting_scope_barrier_retirement.sql",
+      "package_sha256": "f1bfd82dfced4f2302bebf7954e2fc4dd31424bd9f8d4befaed3a35fd5229d5a",
+      "working_tree_sha256": "f1bfd82dfced4f2302bebf7954e2fc4dd31424bd9f8d4befaed3a35fd5229d5a",
+      "head_content_sha256": "f1bfd82dfced4f2302bebf7954e2fc4dd31424bd9f8d4befaed3a35fd5229d5a"
+    },
+    {
+      "type": "source",
+      "bytes": 17188,
+      "package_relative_path": "evidence/backend/app/storage/migrations/0012_source_original_purge.sql",
+      "git_status": "??",
+      "repo_relative_path": "backend/app/storage/migrations/0012_source_original_purge.sql",
+      "package_sha256": "a09813c460bbf1fb23dad54e473ef2d05d43b452882b8d5828bfd14921885b10",
+      "working_tree_sha256": "a09813c460bbf1fb23dad54e473ef2d05d43b452882b8d5828bfd14921885b10",
+      "head_content_sha256": null
+    },
+    {
+      "type": "source",
+      "bytes": 46826,
+      "package_relative_path": "evidence/backend/tests/integration/api/test_canonical_workflow_api.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/api/test_canonical_workflow_api.py",
+      "package_sha256": "cef3cfd2b37979cfca7776a3e81c4ee0dd4758e2f9ffa10a9309930b3b77f092",
+      "working_tree_sha256": "cef3cfd2b37979cfca7776a3e81c4ee0dd4758e2f9ffa10a9309930b3b77f092",
+      "head_content_sha256": "cef3cfd2b37979cfca7776a3e81c4ee0dd4758e2f9ffa10a9309930b3b77f092"
+    },
+    {
+      "type": "source",
+      "bytes": 1165,
+      "package_relative_path": "evidence/backend/tests/integration/api/test_project_workflow_api.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/api/test_project_workflow_api.py",
+      "package_sha256": "0eb2bfb7d5c04d5e89cb559e4c0f2f625b3e0f4b766889660d6375ad0a46d089",
+      "working_tree_sha256": "0eb2bfb7d5c04d5e89cb559e4c0f2f625b3e0f4b766889660d6375ad0a46d089",
+      "head_content_sha256": "94c23aea62c4a816573c37388d3633c5007021a8cf0e4b1b27848ca52e6f0556"
+    },
+    {
+      "type": "source",
+      "bytes": 30177,
+      "package_relative_path": "evidence/backend/tests/integration/datasets/test_conversion.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/datasets/test_conversion.py",
+      "package_sha256": "5cc1f512af5d703e304d883789abd8d6979940a6667bbddabbd0b28b18297192",
+      "working_tree_sha256": "5cc1f512af5d703e304d883789abd8d6979940a6667bbddabbd0b28b18297192",
+      "head_content_sha256": "5cc1f512af5d703e304d883789abd8d6979940a6667bbddabbd0b28b18297192"
+    },
+    {
+      "type": "source",
+      "bytes": 20403,
+      "package_relative_path": "evidence/backend/tests/integration/datasets/test_dataset_identity_api.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/datasets/test_dataset_identity_api.py",
+      "package_sha256": "a17f7660d805214773762c5e9cc0215c8ad75db59600c14a8ff1b19e803e6cf2",
+      "working_tree_sha256": "a17f7660d805214773762c5e9cc0215c8ad75db59600c14a8ff1b19e803e6cf2",
+      "head_content_sha256": "a17f7660d805214773762c5e9cc0215c8ad75db59600c14a8ff1b19e803e6cf2"
+    },
+    {
+      "type": "source",
+      "bytes": 33339,
+      "package_relative_path": "evidence/backend/tests/integration/datasets/test_publication_fencing.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/datasets/test_publication_fencing.py",
+      "package_sha256": "43ef14489da4cfefcedb84a245098dd0c69c4385bafbc3192a4bccd7a84023f0",
+      "working_tree_sha256": "43ef14489da4cfefcedb84a245098dd0c69c4385bafbc3192a4bccd7a84023f0",
+      "head_content_sha256": "43ef14489da4cfefcedb84a245098dd0c69c4385bafbc3192a4bccd7a84023f0"
+    },
+    {
+      "type": "source",
+      "bytes": 81934,
+      "package_relative_path": "evidence/backend/tests/integration/datasets/test_version_deletion.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/datasets/test_version_deletion.py",
+      "package_sha256": "10310cd8a94ca23062cb51dbc1335d80080d8ed58f84e2fcf607f65513d73baa",
+      "working_tree_sha256": "10310cd8a94ca23062cb51dbc1335d80080d8ed58f84e2fcf607f65513d73baa",
+      "head_content_sha256": "10310cd8a94ca23062cb51dbc1335d80080d8ed58f84e2fcf607f65513d73baa"
+    },
+    {
+      "type": "source",
+      "bytes": 25620,
+      "package_relative_path": "evidence/backend/tests/integration/jobs/test_jobs.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/jobs/test_jobs.py",
+      "package_sha256": "b0a5dbd40a138b2ba0a9609a158c27f6975938dfb427c229faed5311540f0685",
+      "working_tree_sha256": "b0a5dbd40a138b2ba0a9609a158c27f6975938dfb427c229faed5311540f0685",
+      "head_content_sha256": "b0a5dbd40a138b2ba0a9609a158c27f6975938dfb427c229faed5311540f0685"
+    },
+    {
+      "type": "source",
+      "bytes": 17165,
+      "package_relative_path": "evidence/backend/tests/integration/ingestion/test_resumable_upload.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/ingestion/test_resumable_upload.py",
+      "package_sha256": "018da8799b1083d9a58f83bc381c678ee1567106dcc32678c2039cc1aaa2e283",
+      "working_tree_sha256": "018da8799b1083d9a58f83bc381c678ee1567106dcc32678c2039cc1aaa2e283",
+      "head_content_sha256": "018da8799b1083d9a58f83bc381c678ee1567106dcc32678c2039cc1aaa2e283"
+    },
+    {
+      "type": "source",
+      "bytes": 26279,
+      "package_relative_path": "evidence/backend/tests/integration/ingestion/test_source_original_purge.py",
+      "git_status": "??",
+      "repo_relative_path": "backend/tests/integration/ingestion/test_source_original_purge.py",
+      "package_sha256": "601b386518edda83e307cfad21380efe06360372b1dd76b49a35edde8358193e",
+      "working_tree_sha256": "601b386518edda83e307cfad21380efe06360372b1dd76b49a35edde8358193e",
+      "head_content_sha256": null
+    },
+    {
+      "type": "source",
+      "bytes": 4068,
+      "package_relative_path": "evidence/backend/tests/integration/ingestion/test_upload_crash_injection.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/ingestion/test_upload_crash_injection.py",
+      "package_sha256": "fcd32bb23650e1a140a4078ee4592c76aeab0bff7582d7ca8b3b887087ec73e7",
+      "working_tree_sha256": "fcd32bb23650e1a140a4078ee4592c76aeab0bff7582d7ca8b3b887087ec73e7",
+      "head_content_sha256": "37bf76ac31f3683fa84f46db0b9e9e71f7b7bb4b77c31a5106ae14a215f0dece"
+    },
+    {
+      "type": "source",
+      "bytes": 19592,
+      "package_relative_path": "evidence/backend/tests/integration/ingestion/test_duplicate_content.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/ingestion/test_duplicate_content.py",
+      "package_sha256": "665e8123989a7698025cfdbb707afa968d2eeb56d88556b937a4ee19d8efcbdf",
+      "working_tree_sha256": "665e8123989a7698025cfdbb707afa968d2eeb56d88556b937a4ee19d8efcbdf",
+      "head_content_sha256": "9b82c1374d78ee60314528acb1917ce27e775c36cc7f5f2fca95cf7b9fa0d569"
+    },
+    {
+      "type": "source",
+      "bytes": 19195,
+      "package_relative_path": "evidence/backend/tests/integration/projects/test_project_domain.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/projects/test_project_domain.py",
+      "package_sha256": "1aa1225e55dc7fba2569e2df5e0461e3a55507f45022598c4d74539d15fec48c",
+      "working_tree_sha256": "1aa1225e55dc7fba2569e2df5e0461e3a55507f45022598c4d74539d15fec48c",
+      "head_content_sha256": "0e71e2660fd6ef465c9bdbb2dbd8ab497b333f492fd35a236981b4893bb487ff"
+    },
+    {
+      "type": "source",
+      "bytes": 11574,
+      "package_relative_path": "evidence/backend/tests/integration/storage/test_migrator.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/tests/integration/storage/test_migrator.py",
+      "package_sha256": "3baf592c613211078fae866bc18970b750250d04ff80639ca32815d29d9936fa",
+      "working_tree_sha256": "3baf592c613211078fae866bc18970b750250d04ff80639ca32815d29d9936fa",
+      "head_content_sha256": "5eaa36d7315137b9a91f9d8fe30b2bd83d4c9bcb042cab730b3d18af9ed1b646"
+    },
+    {
+      "type": "source",
+      "bytes": 11384,
+      "package_relative_path": "evidence/backend/tests/integration/storage/test_lineage_attempt_migration.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/storage/test_lineage_attempt_migration.py",
+      "package_sha256": "b8ff5a1b2db24ca0ce774fbfd17d480a90b188e5c5b2a40f1197225fa8527266",
+      "working_tree_sha256": "b8ff5a1b2db24ca0ce774fbfd17d480a90b188e5c5b2a40f1197225fa8527266",
+      "head_content_sha256": "b8ff5a1b2db24ca0ce774fbfd17d480a90b188e5c5b2a40f1197225fa8527266"
+    },
+    {
+      "type": "source",
+      "bytes": 8874,
+      "package_relative_path": "evidence/backend/tests/integration/storage/test_dataset_identity_migration.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/integration/storage/test_dataset_identity_migration.py",
+      "package_sha256": "ab44ccb81c2e5eeeb5280e7dd727dd56739749fc420f6e32eb17ebdd3272b3f9",
+      "working_tree_sha256": "ab44ccb81c2e5eeeb5280e7dd727dd56739749fc420f6e32eb17ebdd3272b3f9",
+      "head_content_sha256": "ab44ccb81c2e5eeeb5280e7dd727dd56739749fc420f6e32eb17ebdd3272b3f9"
+    },
+    {
+      "type": "source",
+      "bytes": 12311,
+      "package_relative_path": "evidence/backend/tests/unit/test_openapi_snapshot.py",
+      "git_status": "M",
+      "repo_relative_path": "backend/tests/unit/test_openapi_snapshot.py",
+      "package_sha256": "62f2f88fda6ac207865e04c7563c5735178fb8aa96f87b4ca5e3572e85a1535f",
+      "working_tree_sha256": "62f2f88fda6ac207865e04c7563c5735178fb8aa96f87b4ca5e3572e85a1535f",
+      "head_content_sha256": "1b8b90130db75d494216e72d13c88adc6d28979586cfbefbb02889dd8e0faeb0"
+    },
+    {
+      "type": "source",
+      "bytes": 2270,
+      "package_relative_path": "evidence/backend/tests/unit/test_get_is_side_effect_free.py",
+      "git_status": "clean",
+      "repo_relative_path": "backend/tests/unit/test_get_is_side_effect_free.py",
+      "package_sha256": "45b64ccfd694642ef2d890ae5e1338d058b98b21150b27affe5aecec684cbb00",
+      "working_tree_sha256": "45b64ccfd694642ef2d890ae5e1338d058b98b21150b27affe5aecec684cbb00",
+      "head_content_sha256": "b887eab0045d51971986cfbbcf931d9c62397617170f5a11425ccd34027781a1"
+    },
+    {
+      "type": "source",
+      "bytes": 4065,
+      "package_relative_path": "evidence/backend/tests/unit/test_source_original_purge_gc.py",
+      "git_status": "??",
+      "repo_relative_path": "backend/tests/unit/test_source_original_purge_gc.py",
+      "package_sha256": "3950e5112a550f27f6c8145b3bfe57d09c7b92f27d28e8a40c0fd73955bc7ca6",
+      "working_tree_sha256": "3950e5112a550f27f6c8145b3bfe57d09c7b92f27d28e8a40c0fd73955bc7ca6",
+      "head_content_sha256": null
+    },
+    {
+      "type": "source",
+      "bytes": 12801,
+      "package_relative_path": "evidence/frontend/src/api/client.ts",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/api/client.ts",
+      "package_sha256": "96c518e67cc9555ea0ab70e16ffa45dc30161984e85581295d78192312a0accd",
+      "working_tree_sha256": "96c518e67cc9555ea0ab70e16ffa45dc30161984e85581295d78192312a0accd",
+      "head_content_sha256": "cb8bf39fc9f5261a40ed4d30dffa583fd9ef199452205889276bf08c83253979"
+    },
+    {
+      "type": "source",
+      "bytes": 3535,
+      "package_relative_path": "evidence/frontend/src/api/contracts.ts",
+      "git_status": "M",
+      "repo_relative_path": "frontend/src/api/contracts.ts",
+      "package_sha256": "ee6805e77da227e0e7d0da9bc0c23937623144954b8e29baccd98002b17461fd",
+      "working_tree_sha256": "ee6805e77da227e0e7d0da9bc0c23937623144954b8e29baccd98002b17461fd",
+      "head_content_sha256": "97f14eef9ecb8594e8c09f5c9562b3674114e5da5fde5dead29acc1ec93c27ea"
+    },
+    {
+      "type": "source",
+      "bytes": 233476,
+      "package_relative_path": "evidence/frontend/src/api/generated/schema.d.ts",
+      "git_status": "M",
+      "repo_relative_path": "frontend/src/api/generated/schema.d.ts",
+      "package_sha256": "cccfda457f16a966c1fce508aa7388d8b8c26b3c4eb1060d8e3da38159e5bc5c",
+      "working_tree_sha256": "cccfda457f16a966c1fce508aa7388d8b8c26b3c4eb1060d8e3da38159e5bc5c",
+      "head_content_sha256": "0e320e8991b62eaabb6d34f2166c868a2c34657ddda5782e02efdbedc415ff20"
+    },
+    {
+      "type": "source",
+      "bytes": 2379,
+      "package_relative_path": "evidence/frontend/src/features/datasets/hooks.ts",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/features/datasets/hooks.ts",
+      "package_sha256": "07a11ee165b7ebcab8467247a88aed314d12d87ddef31b14dfe806233498d6bb",
+      "working_tree_sha256": "07a11ee165b7ebcab8467247a88aed314d12d87ddef31b14dfe806233498d6bb",
+      "head_content_sha256": "07a11ee165b7ebcab8467247a88aed314d12d87ddef31b14dfe806233498d6bb"
+    },
+    {
+      "type": "source",
+      "bytes": 7481,
+      "package_relative_path": "evidence/frontend/src/features/datasets/DatasetVersionPage.tsx",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/features/datasets/DatasetVersionPage.tsx",
+      "package_sha256": "74a50cfb75c4c58e9032cc5061cab52fb0805b9fc374af13bc796b3273e9b747",
+      "working_tree_sha256": "74a50cfb75c4c58e9032cc5061cab52fb0805b9fc374af13bc796b3273e9b747",
+      "head_content_sha256": "74a50cfb75c4c58e9032cc5061cab52fb0805b9fc374af13bc796b3273e9b747"
+    },
+    {
+      "type": "source",
+      "bytes": 17305,
+      "package_relative_path": "evidence/frontend/src/features/datasets/DatasetVersionPage.test.tsx",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/features/datasets/DatasetVersionPage.test.tsx",
+      "package_sha256": "9f1fc3d002dee270fda04a426f57bfbc38c39104ad264ed373b221930a394578",
+      "working_tree_sha256": "9f1fc3d002dee270fda04a426f57bfbc38c39104ad264ed373b221930a394578",
+      "head_content_sha256": "9f1fc3d002dee270fda04a426f57bfbc38c39104ad264ed373b221930a394578"
+    },
+    {
+      "type": "source",
+      "bytes": 6521,
+      "package_relative_path": "evidence/frontend/src/features/datasets/DatasetVersionWorkflowPanel.tsx",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/features/datasets/DatasetVersionWorkflowPanel.tsx",
+      "package_sha256": "179c868bc1b6b42c548daef808fab4ff86cf4099d0b0c74327f2bb219bab83ab",
+      "working_tree_sha256": "179c868bc1b6b42c548daef808fab4ff86cf4099d0b0c74327f2bb219bab83ab",
+      "head_content_sha256": "179c868bc1b6b42c548daef808fab4ff86cf4099d0b0c74327f2bb219bab83ab"
+    },
+    {
+      "type": "source",
+      "bytes": 11228,
+      "package_relative_path": "evidence/frontend/src/features/datasets/DatasetVersionWorkflowPanel.test.tsx",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/features/datasets/DatasetVersionWorkflowPanel.test.tsx",
+      "package_sha256": "51267df6d6b50458315f8e51a56524b5de6e09481ad71b3f513e29587dab28f6",
+      "working_tree_sha256": "51267df6d6b50458315f8e51a56524b5de6e09481ad71b3f513e29587dab28f6",
+      "head_content_sha256": "51267df6d6b50458315f8e51a56524b5de6e09481ad71b3f513e29587dab28f6"
+    },
+    {
+      "type": "source",
+      "bytes": 9315,
+      "package_relative_path": "evidence/frontend/src/features/workflowStatusPresentation.ts",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/features/workflowStatusPresentation.ts",
+      "package_sha256": "869f08bc03a5fcb7f587d7bcb3aa7f8c3b14f522635e27775a8a3e34b3e4d2ae",
+      "working_tree_sha256": "869f08bc03a5fcb7f587d7bcb3aa7f8c3b14f522635e27775a8a3e34b3e4d2ae",
+      "head_content_sha256": "869f08bc03a5fcb7f587d7bcb3aa7f8c3b14f522635e27775a8a3e34b3e4d2ae"
+    },
+    {
+      "type": "source",
+      "bytes": 5362,
+      "package_relative_path": "evidence/frontend/src/features/datasets/workflowStatusPresentation.test.ts",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/features/datasets/workflowStatusPresentation.test.ts",
+      "package_sha256": "2a44214e904857fee8102097d7b1da803ef1e5072724316d7aa7087b035c2585",
+      "working_tree_sha256": "2a44214e904857fee8102097d7b1da803ef1e5072724316d7aa7087b035c2585",
+      "head_content_sha256": "2a44214e904857fee8102097d7b1da803ef1e5072724316d7aa7087b035c2585"
+    },
+    {
+      "type": "source",
+      "bytes": 14594,
+      "package_relative_path": "evidence/frontend/src/app/WorkflowStepper.tsx",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/app/WorkflowStepper.tsx",
+      "package_sha256": "240185c232e9e98cc83d17d4917bd1ba42e3af2c2fb7adb9ff41f64479b9b935",
+      "working_tree_sha256": "240185c232e9e98cc83d17d4917bd1ba42e3af2c2fb7adb9ff41f64479b9b935",
+      "head_content_sha256": "240185c232e9e98cc83d17d4917bd1ba42e3af2c2fb7adb9ff41f64479b9b935"
+    },
+    {
+      "type": "source",
+      "bytes": 11798,
+      "package_relative_path": "evidence/frontend/src/app/WorkflowStepper.test.tsx",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/app/WorkflowStepper.test.tsx",
+      "package_sha256": "c21e67aef0fc36c28d719c7dc506c2aa474924b5905bf246e95fefa02aad490c",
+      "working_tree_sha256": "c21e67aef0fc36c28d719c7dc506c2aa474924b5905bf246e95fefa02aad490c",
+      "head_content_sha256": "c21e67aef0fc36c28d719c7dc506c2aa474924b5905bf246e95fefa02aad490c"
+    },
+    {
+      "type": "source",
+      "bytes": 2722,
+      "package_relative_path": "evidence/frontend/src/app/shell/views/WorkflowView.tsx",
+      "git_status": "clean",
+      "repo_relative_path": "frontend/src/app/shell/views/WorkflowView.tsx",
+      "package_sha256": "4dfb712fdfa6d78815bee22a80c98e55189dc80af4254b72f8ddd48ec4ad20af",
+      "working_tree_sha256": "4dfb712fdfa6d78815bee22a80c98e55189dc80af4254b72f8ddd48ec4ad20af",
+      "head_content_sha256": "9374145445811c4f097fcad944fae72f087f416480f22590d4ab8240d8376cc2"
+    },
+    {
+      "type": "package_document",
+      "bytes": 16021,
+      "package_relative_path": "baseline-report.md",
+      "git_status": "generated_for_review_package",
+      "repo_relative_path": null,
+      "package_sha256": "79f58a6002f4a2b4cd290c4dcb053af616b74aa032542901b06a36a3c4d46e7e",
+      "working_tree_sha256": null,
+      "head_content_sha256": null
+    },
+    {
+      "type": "package_document",
+      "bytes": 808,
+      "package_relative_path": "README.md",
+      "git_status": "generated_for_review_package",
+      "repo_relative_path": null,
+      "package_sha256": "3f76a7a543e3005fb4ad8dc87ca5354e7bedd2f166683867fb32cfa00b76e1c7",
+      "working_tree_sha256": null,
+      "head_content_sha256": null
+    }
+  ]
+}
